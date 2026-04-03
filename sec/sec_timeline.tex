@@ -1,0 +1,73 @@
+\section{Timeline Merging Algorithm}
+\label{sec:timeline_merging}
+
+In multi-turn agent interactions and multi-agent scenarios, redundant context accumulation significantly degrades training efficiency. We introduce the \textbf{timeline merging} algorithm to automatically consolidate overlapping conversation contexts.
+
+\subsection{Problem Formulation}
+
+A timeline $T_i$ represents the token trajectory from a single LLM invocation:
+\begin{equation}
+T_i = [T_i^{[1]}, T_i^{[2]}, \dots, T_i^{[|T_i|]}]
+\end{equation}
+
+Where $T_i^{[k]}$ contains (text, tokens, author, logprob, loss\_mask) for the $k$-th message. Multiple timelines arise from:
+
+\begin{itemize}
+\item Retry operations in agent frameworks (error context appended then removed)
+\item Parallel agent execution with shared history
+\item Memory update mechanisms creating timeline forks
+\item Multi-agent scenarios with partial observability
+\end{itemize}
+
+These redundant timelines lead to significant waste in training computation when the same context is processed multiple times.
+
+\subsection{Merging Algorithm}
+
+Given two timelines $T_i$ (short) and $T_j$ (long), they are mergeable if:
+
+\begin{enumerate}
+\item $|T_i| \leq |T_j|$
+\item Message sequences are identical: $\text{Token}(T_i^{[k]}) = \text{Token}(T_j^{[k]}), \forall k \in [1, |T_i|]$
+\end{enumerate}
+
+The merged timeline retains $T_j$'s structure while updating author information and logprob values from $T_i$ for messages where the author is \texttt{llm}:
+
+\begin{algorithm}
+\caption{Timeline Merging Algorithm}
+\label{alg:timeline-merge}
+\begin{algorithmic}
+\REQUIRE source\_timeline $T_j$ (long), target\_timeline $T_i$ (short)
+\STATE $merged \gets T_j$
+\FOR{$k = 1$ to $|T_i|$}
+\IF{$T_i^{[k]}\text{.author} = $ \texttt{llm} AND $T_j^{[k]}\text{.author} \neq $ \texttt{llm}}
+\STATE $merged^{[k]}\text{.author} \gets T_i^{[k]}\text{.author}$
+\STATE $merged^{[k]}\text{.tokens} \gets T_i^{[k]}\text{.tokens}$
+\STATE $merged^{[k]}\text{.logprob} \gets T_i^{[k]}\text{.logprob}$
+\ENDIF
+\ENDFOR
+\RETURN $merged$
+\end{algorithmic}
+\end{algorithm}
+
+The algorithm operates in $O(n)$ time where $n$ is the length of the shorter timeline, making it highly efficient for practical deployment.
+
+\subsection{Relaxed Matching Strategies}
+
+To handle real-world tokenization drift (text encoded then re-encoded produces different token sequences), we provide configurable matching strategies:
+
+\begin{table}[h]
+\centering
+\caption{Timeline Merging Strategy Comparison}
+\label{tab:merging_strategies}
+\begin{tabular}{lll}
+\toprule
+\textbf{Strategy} & \textbf{Merge Condition} & \textbf{Use Case} \\
+\midrule
+token & Exact token match & Strict training consistency \\
+text & Exact text match (default) & Tolerates token drift \\
+ignore\_tools & Ignores tool definitions & Dynamic tool lists \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The text-level matching strategy is recommended by default, as it effectively handles vLLM tokenizer conversion drift while achieving 1.5-10$\times$ training speedup in multi-turn scenarios.

@@ -1,0 +1,88 @@
+
+
+\section{AgentJet}
+
+In this section we introduce AgentJet, a novel agent reinforcement learning framework that is capable of remotely coordinating distributed devices with or without GPUs and training multiple different LLM models simultaneously for single-agent or multi-agent tasks.
+Unlike existing agentic RL frameworks, AgentJet offers several unprecedented capabilities:
+
+\begin{itemize}
+\item \textbf{Heterogeneous Multi-Model Training}: Multiple LLM architectures can be trained simultaneously within a single coordinated session. This enables non-shared-parameter multi-agent reinforcement learning, where each agent in a cooperative or competitive team maintains an independent policy network, in contrast to shared-parameter approaches that constrain all agents to a single model.
+\item \textbf{Elastic Scaling}: Swarm Clients run entirely on CPU-only devices, fully decoupled from the GPU cluster, and can dynamically join or leave a training session at runtime without interruption, enabling fault-tolerant and resource-adaptive training. In contrast, proprietary platforms such as Tinker~\cite{tinker} are commercially licensed, and do not support coordination among rollout distributed clients, limiting their applicability in multi-client settings.
+\item \textbf{Remote Distributed Coordination}: Training and inference are coordinated across geographically distributed devices over standard HTTP, removing the requirement for shared-memory or tightly coupled cluster environments.
+\item \textbf{Rapid Iteration and Autonomous Experimentation}: AgentJet's hot-swap debugging enables sub-second code-to-rollout cycles by allowing agent logic and reward functions to be modified without restarting the training pipeline, reducing iteration time from minutes to seconds. Building on this fast feedback loop, AgentJet supports a \emph{vibe training} workflow in which practitioners describe high-level training intent and interactively steer the optimization process through rapid reward shaping and agent behavior inspection. Furthermore, AgentJet's programmatic client interface facilitates \emph{automated research pipelines} that can systematically sweep hyperparameters, swap agent architectures, and evaluate reward formulations across distributed clients with minimal human intervention.
+\end{itemize}
+
+\section{Swarm Training Architecture} \label{sec:system_architecture}
+
+\begin{figure}[htbp]
+\centerline{\begin{tcolorbox}[colframe=gray, colback=white, arc=4pt, boxrule=0.5pt, boxsep=0pt, left=0pt, right=0pt, top=0pt, bottom=0pt, width=0.9\linewidth]
+\includegraphics[width=\linewidth]{fig/new_swarm.png}
+\end{tcolorbox}}
+\caption{AgentJet system architecture showing how Swarm Servers (GPU cluster) and Swarm Clients (arbitrary devices) are decoupled.}
+\label{fig:system_arch}
+\end{figure}
+
+
+As illustrated in Figure~\ref{fig:system_arch}, AgentJet employs a novel swarm training architecture in which the training procedure is orchestrated through two types of nodes that communicate via a lightweight HTTP-based protocol:
+
+\begin{itemize}
+    \item \textbf{Swarm Server Nodes (Training Nodes):} Each server node is a VERL-based training engine running on a GPU server or cluster. Server nodes execute LLM policy gradient updates, host vLLM/SGLang inference APIs with automatic context tracking, and listen for swarm commands such as loading configurations, applying training parameters, and managing episode lifecycles. Multiple server nodes can run concurrently, each serving and training a distinct model (e.g., Qwen3-32B and Qwen3-14B), enabling non-shared-parameter multi-agent training.
+    \item \textbf{Swarm Client Nodes (Sampling Nodes):} Client nodes are lightweight, CPU-only processes that can run on any device, e.g. workstations, laptops, or the same machines hosting the servers. Each client executes arbitrary agent workflows, reads datasets, runs agent loops, computes task-specific rewards, and commits episode trajectories back to one or more swarm servers. Clients use simple web-based APIs to communicate with other swarm nodes. All clients are equally authorized to control the whole swarm to start, stop, or modify training procedure.
+\end{itemize}
+
+The two node types interact through a bidirectional protocol: clients request vLLM/SGLang inference from servers and receive API endpoints with automatic context tracking and server status; in the reverse direction, clients submit episode rewards, synchronize configurations, and issue start/resume/terminate commands. This symmetric design allows clients and servers to be added or removed at any time without interrupting ongoing training.
+
+
+\section{Swarm Interaction Paradigm}
+
+\begin{figure}[htbp]
+\centerline{\begin{tcolorbox}[colframe=gray, colback=white, arc=4pt, boxrule=0.5pt, boxsep=0pt, left=0pt, right=0pt, top=0pt, bottom=0pt, width=0.9\linewidth]
+\includegraphics[width=\linewidth]{fig/communication_cropped.pdf}
+\end{tcolorbox}}
+\caption{Interaction paradigm between swarm server and client nodes: connection setup, episode lifecycle, and asynchronous weight updates.}
+\label{fig:communication}
+\end{figure}
+
+
+Figure~\ref{fig:communication} illustrates the complete interaction lifecycle between swarm server and client nodes. The process proceeds in two phases: a connection phase and a repeating episode phase.
+
+\paragraph{Establishing Swarm Network.}
+The swarm server is first launched on a GPU node and enters a \emph{ready} state. A swarm client then connects and transmits a training configuration specifying the target model. Upon receiving this configuration, the server loads model weights into GPUs and initializes the inference engine. Additional clients may connect to the same server at any time thereafter.
+
+\paragraph{Episode Phase.}
+Once the server is operational, each client iterates through the following lifecycle for every rollout episode. The client first requests a new episode, and the server responds with an authorized Base URL, API Key, and Episode ID while beginning to record context timelines. The client then executes its agent loop, issuing OpenAI-compatible inference calls using the provided credentials; during these calls, the server transparently captures all token-level context. Upon completing the agent workflow, the client submits the episode result (including the computed reward, task ID, and other metadata) back to the server, or aborts the episode if the rollout failed. Finally, the server confirms, discards, or post-processes the episode timelines and saves them into a replay buffer.
+
+\paragraph{Training Trigger.}
+When the number of buffered samples reaches the configured batch size threshold, the server automatically initiates a policy gradient step and updates the model weights. This process is entirely transparent to the clients, which continue submitting episodes without interruption.
+
+
+\subsubsection{Swarm Server Design}
+
+
+
+\subsubsection{Swarm Client Design}
+
+The Swarm Client is engineered as a lightweight, CPU-only process that operates independently of GPU resources:
+
+\begin{enumerate}
+\item \textbf{Agent Orchestration}: Executes arbitrary agent logic (LangChain, AgentScope, custom code) that invokes LLM inference via HTTP calls to the Swarm Server.
+\item \textbf{Reward Computation}: Implements task-specific reward functions, evaluating agent behavior against ground truth or heuristic metrics.
+\item \textbf{Dataset Management}: Reads from local or remote datasets, manages task queues, and handles data preprocessing.
+\item \textbf{Swarm Coordination}: Communicates with Swarm Servers to claim episodes, submit rollout data, and synchronize training configurations.
+\item \textbf{Fault Tolerance}: Continues operation even when individual servers become unavailable, automatically reconnecting when services recover.
+\end{enumerate}
+
+The Swarm Client maintains a unique client UUID and communicates with servers through a thread-safe HTTP client with automatic reconnection capabilities. Clients can dynamically join or leave training sessions without disrupting the server's operation.
+
+\subsection{Communication Protocol}
+
+The client-server communication follows a request-response pattern over HTTP/1.1 or HTTP/2. The protocol supports:
+
+\begin{enumerate}
+\item \textbf{Episode Lifecycle}: Clients claim episodes from the server pool, receive task specifications, execute agent workflows, and submit completed trajectories with reward signals.
+\item \textbf{Config Synchronization}: Training hyperparameters (learning rate, batch size, algorithm flags) can be pushed from clients to servers at runtime without service interruption.
+\item \textbf{Throttling}: Built-in throttle policies prevent clients from overwhelming servers, supporting rate limiting per task type and batch size enforcement.
+\item \textbf{Token-Level Tracking}: Every LLM request/response pair is annotated with timing, token counts, and correlation IDs for debugging.
+\end{enumerate}
+
+This protocol design ensures minimal latency overhead while providing sufficient control for complex multi-agent coordination scenarios.

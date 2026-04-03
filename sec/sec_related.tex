@@ -1,0 +1,22 @@
+\section{Related Work}
+\label{sec:related_work}
+
+AgentJet builds upon and extends several lines of research in LLM training and agent systems:
+
+\begin{itemize}
+\item \textbf{VERL}: Provides efficient co-located training and inference for LLM RL. AgentJet extends VERL with distributed swarm capabilities while maintaining algorithmic compatibility.
+\item \textbf{Agent-Lightning}: Enables flexible agent access to training pipelines. AgentJet provides fuller decoupling with native fault tolerance.
+\item \textbf{Tinker}: Proposes semi-distributed architecture but restricts to LoRA training. AgentJet supports full parameter training with open-source accessibility.
+\item \textbf{OpenAI RLHF}: Pioneered the human feedback paradigm for LLM alignment. AgentJet generalizes this to arbitrary agent environments with automatic reward computation.
+\item \textbf{DeepMind's Agent Infrastructure}: Commercial solutions for agent training. AgentJet provides an open-source alternative with greater flexibility.
+\end{itemize}
+
+Compared to prior work, AgentJet uniquely offers:
+
+\begin{enumerate}
+\item Complete decoupling of training and inference across arbitrary devices
+\item True heterogeneous multi-model multi-agent RL without parameter sharing
+\item Architectural-level fault tolerance for complex runtime dependencies
+\item Timeline merging for efficient multi-turn training
+\item Framework-agnostic design supporting diverse agent implementations
+\end{enumerate}

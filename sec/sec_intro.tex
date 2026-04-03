@@ -1,0 +1,42 @@
+\section{Introduction}
+\label{sec:introduction}
+
+Large language models (LLMs) have evolved from static text generators into autonomous agents capable of multi-turn reasoning, tool invocation, and complex workflow execution~\cite{openai2024o1,deepseek2025r1,qwen3}. Reinforcement learning (RL) has emerged as the central paradigm for unlocking these capabilities: DeepSeek-R1~\cite{deepseek2025r1} demonstrated that advanced reasoning behaviors---self-reflection, verification, and dynamic strategy adaptation---can emerge purely through RL without supervised fine-tuning, while OpenAI's o1 series pioneered inference-time scaling via chain-of-thought reasoning trained with large-scale RL~\cite{openai2024o1}. As models transition from single-turn reasoning to long-horizon agentic tasks---coding across entire repositories, navigating web browsers, orchestrating office workflows---the demands on RL training infrastructure have grown correspondingly more complex.
+
+A rich ecosystem of RL training frameworks has emerged to meet this challenge. General-purpose RLHF frameworks such as OpenRLHF~\cite{hu2024openrlhf} and veRL (HybridFlow)~\cite{sheng2024hybridflow} have established efficient distributed architectures for post-training LLMs. OpenRLHF pioneered a Ray + vLLM distributed architecture that orchestrates actor, reward, reference, and critic models across GPU clusters with hybrid engine scheduling. veRL introduced a hybrid single-controller/multi-controller programming model that decouples RL control flow from computation flow, achieving state-of-the-art throughput across PPO, GRPO, and other algorithms. These frameworks have been instrumental in scaling reasoning RL, with veRL powering the training of Doubao-1.5-pro to O1-level mathematical reasoning performance.
+
+However, training \textit{agentic} models---where the LLM must interact with external environments over multiple turns, invoke tools, manage context, and coordinate with other agents---introduces qualitatively different challenges that general-purpose RLHF frameworks were not designed to address. Agentic RL trajectories are orders of magnitude longer than single-turn reasoning chains, involve heterogeneous external environments (code sandboxes, browsers, APIs), and exhibit high variance in completion times. These demands have catalyzed a new wave of agent-native RL frameworks. MiniMax's Forge~\cite{minimax2026forge} introduces a middleware abstraction layer that fully decouples the training-inference engine from the agent scaffolding, treating agents as black boxes whose LLM requests are routed through a service gateway. Trained across over 200,000 real-world environments, Forge underpins MiniMax M2.5's state-of-the-art performance on coding, browsing, and tool-calling benchmarks, and integrates Context Management as an explicit agent action within the RL loop to combat context rot in long-horizon tasks. AReaL~\cite{fu2025areal}, jointly developed by Tsinghua University and Ant Group, pioneered fully asynchronous training-inference decoupling, achieving 3--5$\times$ speedup in agent search scenarios; its v1.0 release introduced a Proxy Worker middleware that enables any agent to connect to RL training with a single API endpoint change. Agent Lightning~\cite{luo2025agentlightning} from Microsoft Research converts agent experience into state-action-reward transitions consumable by any RL algorithm, enabling minimal-intrusion integration with existing agent frameworks. OpenTinker~\cite{zhu2026opentinker} advances the separation-of-concerns paradigm with a Reinforcement Learning as a Service (RLaaS) architecture and naturally extends to multi-agent training through an Agent Protocol Coordinator. OpenClaw-RL~\cite{wang2026openclawrl} explores a distinct direction: treating every agent interaction---user replies, tool outputs, terminal state changes---as a live training signal for continuous online policy optimization.
+
+Despite this rapid progress, existing frameworks---both general-purpose and agent-native---share several critical limitations when applied to real-world LLM agent training scenarios:
+
+\begin{itemize}
+\item \textbf{Runtime Fragility:} Most frameworks assume that agent rollout environments and model training coexist within the same cluster or share the same resource pool. When an agent requires specific dependencies (Docker containers, browser automation, database connections), a single component failure can crash the entire training pipeline, losing all progress since the last checkpoint.
+
+\item \textbf{Debugging Friction:} Modifying agent code or reward functions requires restarting the entire training process, including expensive model loading and vLLM initialization, resulting in 5--10 minute iteration cycles. This tight coupling between rollout and training prevents researchers from iterating on agent logic without interrupting ongoing optimization.
+
+\item \textbf{Multi-Model Constraints:} Current systems predominantly optimize a single policy model, while real-world agentic applications increasingly involve heterogeneous multi-agent systems where different agents use models of different sizes (e.g., 7B for execution, 32B for planning). Jointly training such systems with independent parameter updates remains poorly supported.
+
+\item \textbf{Redundant Context in Multi-Turn Interactions:} As agents interact with environments over many turns, conversation contexts accumulate substantial redundancy---repeated system prompts, tool definitions, and observation histories. Existing frameworks largely ignore this inefficiency at the training level, leading to wasted computation during policy gradient updates.
+
+\item \textbf{Environment Lock-in:} Multi-task cocktail training---simultaneously training on tasks with incompatible runtime dependencies (different Python versions, conflicting libraries, specialized hardware)---requires strong isolation between task environments, which monolithic architectures struggle to provide.
+\end{itemize}
+
+In this paper, we introduce \textbf{AgentJet}, a distributed swarm training framework that addresses these challenges through a fundamental architectural innovation: the complete decoupling of agent runtime from training infrastructure via a client-server paradigm. The key contributions include:
+
+\begin{enumerate}
+\item \textbf{Swarm Architecture}: A flexible client-server paradigm where \textit{Swarm Servers} host trainable LLM models on GPU clusters and execute policy gradient updates, while lightweight \textit{Swarm Clients} orchestrate agent workflows on arbitrary devices---including GPU-less laptops.
+
+\item \textbf{Fault-Tolerant Training}: Client crashes do not interrupt model updates; servers maintain persistent replay buffers ensuring no data loss and no training restarts.
+
+\item \textbf{Hot-Swap Debugging}: Real-time agent code modifications without terminating training, reducing iteration cycles from minutes to seconds.
+
+\item \textbf{Heterogeneous Multi-Model RL}: True multi-agent RL without parameter sharing, enabling simultaneous training of models with different architectures and sizes across independent Swarm Servers.
+
+\item \textbf{Multi-Task Cocktail Training}: Fully isolated runtime environments per task type while sharing a unified training pipeline, enabling concurrent training on tasks with incompatible dependencies.
+
+\item \textbf{Timeline Merging Algorithm}: Automatic consolidation of redundant conversation contexts in multi-turn agent interactions, achieving 1.5--10$\times$ training speedup depending on the degree of context redundancy.
+\end{enumerate}
+
+AgentJet is fully open-source and framework-agnostic, supporting integration with LangChain, AgentScope, raw HTTP endpoints, and any agent scaffolding that can issue LLM inference requests.
+
+The remainder of this paper is organized as follows: Section~\ref{sec:system_architecture} presents the system architecture of AgentJet. Section~\ref{sec:flexible_swarm} details the flexible swarm training features. Section~\ref{sec:timeline_merging} introduces the timeline merging algorithm. Section~\ref{sec:implementation} discusses implementation details. Section~\ref{sec:experiments} presents experimental results. Section~\ref{sec:related_work} reviews related work, and Section~\ref{sec:conclusion} concludes the paper.

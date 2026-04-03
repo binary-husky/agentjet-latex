@@ -1,0 +1,26 @@
+\section{Implementation Details}
+\label{sec:implementation}
+
+AgentJet is implemented in Python with the following key components:
+
+\begin{itemize}
+\item \textbf{Swarm Server}: Built on VERL backend for efficient GPU utilization, integrated with vLLM/SGLang for inference
+\item \textbf{Swarm Client}: Pure Python process with no model loading, using httpx for HTTP communication
+\item \textbf{Context Tracker}: Transparent middleware that captures token-level information from OpenAI-compatible API calls
+\item \textbf{Reward Framework}: Modular reward computation with support for programmatic judges, rule-based verifiers, and external graders
+\end{itemize}
+
+The system provides comprehensive logging at token-level resolution, enabling detailed diagnosis of training behavior.
+
+A built-in performance tracking dashboard monitors training curves across benchmark tasks and Git versions, enabling reproducible research.
+
+AgentJet supports seamless integration with existing agent frameworks:
+
+\begin{itemize}
+\item \textbf{LangChain}: Direct API compatibility
+\item \textbf{AgentScope}: Native workflow support
+\item \textbf{Custom HTTP agents}: OpenAI-compatible endpoint
+\item \textbf{MetaGPT, AutoGen, CrewAI}: Framework-agnostic design
+\end{itemize}
+
+The framework is fully open-source and available at \url{https://github.com/modelscope/AgentJet}.

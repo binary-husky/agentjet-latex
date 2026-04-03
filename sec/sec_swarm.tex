@@ -1,0 +1,77 @@
+\section{Flexible Swarm Training Features}
+\label{sec:flexible_swarm}
+
+AgentJet's swarm architecture enables four key capabilities that address fundamental limitations of centralized training systems.
+
+\subsection{Fault-Tolerant Training}
+
+In traditional frameworks, any failure in the agent runtime (external API rate limits, MCP tool errors, Docker container crashes) can terminate the entire training process, losing all unsaved rollout data. AgentJet eliminates this vulnerability through architectural-level fault tolerance:
+
+\begin{itemize}
+\item \textbf{Isolated Failure Domains}: The Swarm Server maintains a persistent replay buffer. When a client crashes, its collected samples remain safely stored on the server.
+\item \textbf{Graceful Degradation}: The server continues training with samples from remaining clients. Partial task failures within a batch are skipped without affecting gradient computation from successful samples.
+\item \textbf{Automatic Recovery}: Clients can reconnect and resume from their last checkpoint, with the server cleaning up stale records after a configurable timeout.
+\end{itemize}
+
+This fault tolerance is essential for training agents that depend on complex external environments such as web browsing, terminal operations, or database interactions.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.8\linewidth]{fig/fig4_fault_tolerance.png}}
+\caption{Fault tolerance in action: Client crash recovery and graceful degradation.}
+\label{fig:fault_tolerance}
+\end{figure}
+
+\subsection{Hot-Swap Debugging}
+
+AgentJet enables rapid iteration on agent code and reward functions without terminating training:
+
+\begin{enumerate}
+\item Modify agent workflow or reward computation in any IDE (VS Code, Cursor, Claude Code)
+\item Kill and restart the Swarm Client (2-3 seconds startup time)
+\item The client automatically reconnects to the running Swarm Server
+\item New rollouts execute immediately using the updated code
+\end{enumerate}
+
+This contrasts sharply with traditional frameworks where code changes require full training pipeline restarts including model loading (tens of seconds to minutes) and vLLM initialization, resulting in 5-10 minute iteration cycles. With AgentJet, developers can debug agent behaviors in seconds rather than minutes, enabling an iterative development workflow similar to traditional software engineering.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.9\linewidth]{fig/fig5_debugging.png}}
+\caption{Hot-swap debugging workflow: Modify code, restart client, continue training.}
+\label{fig:debugging}
+\end{figure}
+
+\subsection{Multi-Model Multi-Agent RL}
+
+Traditional frameworks assume all agents share a single trainable model (parameter sharing). AgentJet removes this constraint, enabling true heterogeneous multi-agent reinforcement learning:
+
+\begin{itemize}
+\item Deploy multiple Swarm Servers, each hosting different LLM models (e.g., 7B for execution, 32B for planning)
+\item A single Swarm Client orchestrates heterogeneous agents, routing inference requests to appropriate servers based on agent roles
+\item Each model collects its own rollout samples, computes independent gradients, and updates its own parameters
+\end{itemize}
+
+This capability unlocks research directions including:
+
+\begin{itemize}
+\item \textbf{Heterogeneous Team Collaboration}: Models of different capability levels learn optimal strategies in competitive or cooperative environments.
+\item \textbf{Cascaded Decision Optimization}: Large models handle coarse-grained planning while small models execute fine-grained operations.
+\item \textbf{Model Specialization}: Different agents can specialize for different sub-tasks while sharing knowledge through the RL process.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.9\linewidth]{fig/fig6_multi_model.png}}
+\caption{Multi-model training topology: 7B and 14B models trained simultaneously with different roles.}
+\label{fig:multi_model}
+\end{figure}
+
+\subsection{Multi-Task Cocktail Training}
+
+AgentJet supports simultaneous training across multiple task domains with heterogeneous runtime requirements:
+
+\begin{itemize}
+\item Deploy separate Swarm Clients on different machines, each with isolated runtime environments (Docker sandboxes for code, browser automation for web tasks, symbolic solvers for math)
+\item A single Swarm Server aggregates samples from all clients, performing mixed batch training
+\item Throttle policies allow flexible adjustment of task ratios during training
+\end{itemize}
+
+This architecture provides natural resource isolation: security boundaries and permission requirements for different task types remain separated while sharing a unified training pipeline. Researchers can now train a single model on diverse tasks that would previously require completely separate training pipelines.

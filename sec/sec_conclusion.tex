@@ -1,0 +1,16 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented AgentJet, a flexible swarm training framework for LLM agent reinforcement learning. By decoupling training infrastructure from agent runtime through a distributed client-server architecture, AgentJet enables:
+
+\begin{itemize}
+\item \textbf{Fault-tolerant training} where client crashes do not interrupt model updates
+\item \textbf{Hot-swap debugging} allowing real-time agent code modifications during training
+\item \textbf{Multi-model multi-agent RL} for heterogeneous models without parameter sharing
+\item \textbf{Multi-task cocktail training} with isolated runtime environments per task
+\item \textbf{Timeline merging} achieving 1.5-10$\times$ training speedup in multi-turn interactions
+\end{itemize}
+
+The timeline merging algorithm provides substantial training efficiency gains by automatically consolidating redundant conversation contexts. Combined with the fault-tolerant swarm architecture, AgentJet enables research and development of sophisticated LLM agent systems that were previously impractical to train.
+
+AgentJet is fully open-source and framework-agnostic, providing a robust foundation for the research community to advance the state of LLM agent reinforcement learning.
