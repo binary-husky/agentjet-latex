@@ -1,0 +1,47 @@
+
+\section{Vibe Training}
+\label{sec:vibe_rl}
+
+A recurring barrier in agentic reinforcement learning research is the significant engineering overhead required to go from a training idea to the first successful training curve. Researchers must write agent logic, design reward functions, prepare datasets, configure distributed training infrastructure, and debug failures across all of these components before any meaningful experiment can begin. AgentJet addresses this barrier through what we term \emph{vibe training}: a workflow in which practitioners express training intent through high-level natural language specifications, and an AI coding assistant generates the complete, executable training code.
+
+\subsection{Motivation}
+
+The simplicity of AgentJet's swarm client API is a key enabler of vibe training. As described in Section~\ref{sec:system_architecture}, a complete training client requires only three conceptual components: (1)~a dataset reader that produces tasks, (2)~an agent function that executes a workflow given a task and an API endpoint, and (3)~a reward function that evaluates the agent's output. Because these components are expressed as ordinary Python functions communicating with the swarm server over HTTP, they fall well within the code generation capabilities of modern LLM-based coding assistants such as Claude Code and OpenCode.
+
+This observation leads to a natural division of labor. The practitioner specifies \emph{what} to train (the task domain, agent behavior, reward criteria, model choice, and hardware budget), while the coding assistant generates \emph{how} to train (the concrete implementation of dataset preparation, agent orchestration, reward computation, and the swarm client training loop). The practitioner then reviews, edits, and iterates on the generated code, maintaining full control over the training logic while eliminating the initial boilerplate.
+
+\subsection{Workflow}
+
+The vibe training workflow proceeds in three stages:
+
+\paragraph{Stage 1: Specification.}
+The practitioner writes a natural language prompt describing the training task. This specification typically includes: (a)~a description of the agent's objective and the environment it operates in, (b)~the base model to be trained, (c)~the hardware configuration (number of GPUs, batch size), and (d)~any additional constraints such as the agent framework to use, whether a dataset needs to be synthetically generated, or whether multi-agent adversarial training is desired. The specification is provided to an AI coding assistant that has been equipped with AgentJet-specific skills, which supply the assistant with knowledge of the swarm client API, training conventions, and code templates.
+
+\paragraph{Stage 2: Code Generation and Debugging.}
+The coding assistant generates a complete training project, typically consisting of: a dataset generation script, an agent execution module, a reward computation function, and a swarm client training loop. The practitioner launches the swarm server, runs the generated training script, and inspects the results using AgentJet's monitoring tools. If issues arise (e.g., incorrect reward logic, dataset formatting errors, or agent behavioral bugs), the practitioner describes the problem to the coding assistant, which generates a fix. This iterative debugging loop is enabled by AgentJet's hot-swap debugging capability: the client can be killed, modified, and restarted in seconds without interrupting the server or losing collected samples.
+
+\paragraph{Stage 3: Training and Iteration.}
+Once the generated code runs correctly, the practitioner monitors training curves and agent behavior logs. If the training dynamics are unsatisfactory (e.g., reward plateaus, mode collapse, or undesired agent strategies), the practitioner can adjust reward functions, modify agent prompts, tune hyperparameters, or restructure the agent workflow, all through natural language instructions to the coding assistant, and restart the client to continue training with the updated logic.
+
+\subsection{Case Study: Multi-Agent Game Training}
+
+To illustrate the vibe training workflow, we describe a case study in which a ``Who is the Spy'' multi-agent game trainer is built entirely through natural language prompting without manually writing code.
+
+\paragraph{Task Description.}
+``Who is the Spy'' is a social deduction board game in which $N$ players are assigned roles as either civilians or spies. Each civilian receives the same word, while spies receive a similar but distinct word. Players take turns giving verbal descriptions of their word without revealing it directly, then vote to eliminate suspected spies. The game ends when all spies are eliminated (civilian victory) or spies achieve numerical parity (spy victory). An agent trained on this task must master two skills: generating strategic descriptions that are informative to teammates but not revealing to opponents, and reasoning about other players' descriptions to identify spies.
+
+\paragraph{Specification.}
+The practitioner provides a single prompt specifying: the game rules, the base model (Qwen2.5-7B-Instruct), the hardware budget (8 GPUs), a request to generate mock game data, and two training modes: (1)~a cooperative mode where civilians share a trainable 7B model while spies use a fixed frontier model, and (2)~an adversarial mode where both teams use separate trainable 7B models on two swarm servers (4 GPUs each), enabling non-shared-parameter competitive self-play.
+
+\paragraph{Generated Code.}
+The coding assistant produces a complete project including: a mock dataset generator that creates game configurations with word pairs, a game engine implementing the full game loop with player management, agent executors for both cooperative and adversarial modes, and swarm client training scripts that connect to one or two swarm servers respectively.
+
+\paragraph{Iterative Debugging.}
+During the initial training run, the monitoring dashboard reveals that 140 episodes have been collected but training has not triggered, because all episodes share an empty task ID (a bug in the generated dataset code). The practitioner instructs the assistant to fix the task ID assignment, adjusts the batch size, and restarts the client. On the next run, log inspection reveals that spy agents have been incorrectly assigned to the civilian team. The practitioner reports this to the assistant, which corrects the role assignment logic. After these two iterations, training proceeds normally with steadily improving reward curves.
+
+\subsection{Discussion}
+
+Vibe training does not replace the need for domain expertise in reinforcement learning. The practitioner remains responsible for defining meaningful reward functions, choosing appropriate training algorithms, and interpreting training dynamics. What vibe training eliminates is the mechanical overhead of translating these high-level decisions into working distributed training code. By lowering the entry barrier, it enables researchers to test more ideas in less time, and allows domain experts who are not RL infrastructure specialists to participate in agent training experiments.
+
+The effectiveness of vibe training is directly tied to the simplicity of the underlying API. Because AgentJet's swarm client interface consists of a small number of well-defined functions (connect, begin episode, end episode, stop engine), the generated code is compact, readable, and easy to audit. This stands in contrast to frameworks with complex configuration systems or tightly coupled abstractions, where AI-generated code would be harder to verify and debug.
+
