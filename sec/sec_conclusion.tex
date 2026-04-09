@@ -1,16 +1,8 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-We presented AgentJet, a flexible swarm training framework for LLM agent reinforcement learning. By decoupling training infrastructure from agent runtime through a distributed client-server architecture, AgentJet enables:
+We have presented AgentJet, a distributed swarm training framework for LLM agent reinforcement learning. By fundamentally decoupling training infrastructure from agent runtime through a client-server paradigm, AgentJet enables fault-tolerant training, hot-swap debugging, heterogeneous multi-model multi-agent RL, and multi-task cocktail training with isolated runtime environments. The timeline merging algorithm achieves 1.5--10$\times$ training speedup by automatically consolidating redundant conversation contexts in multi-turn agent interactions.
 
-\begin{itemize}
-\item \textbf{Fault-tolerant training} where client crashes do not interrupt model updates
-\item \textbf{Hot-swap debugging} allowing real-time agent code modifications during training
-\item \textbf{Multi-model multi-agent RL} for heterogeneous models without parameter sharing
-\item \textbf{Multi-task cocktail training} with isolated runtime environments per task
-\item \textbf{Timeline merging} achieving 1.5-10$\times$ training speedup in multi-turn interactions
-\end{itemize}
+Building on this infrastructure, we demonstrated two higher-level capabilities. Vibe training allows practitioners to express training intent in natural language and iterate on AI-generated code with sub-second feedback cycles, lowering the barrier to entry for agentic RL experiments. Automated research pipelines enable AI agents to autonomously plan, execute, and analyze multi-day experimental campaigns across GPU clusters. Through six independent case studies---spanning hyperparameter optimization, LoRA configuration analysis, model scale comparison, and cross-domain evaluation---we showed that the automated research system can conduct rigorous empirical investigations with pre-registered decision trees, producing structured research reports without human intervention during execution.
 
-The timeline merging algorithm provides substantial training efficiency gains by automatically consolidating redundant conversation contexts. Combined with the fault-tolerant swarm architecture, AgentJet enables research and development of sophisticated LLM agent systems that were previously impractical to train.
-
-AgentJet is fully open-source and framework-agnostic, providing a robust foundation for the research community to advance the state of LLM agent reinforcement learning.
+AgentJet is fully open-source and framework-agnostic, providing a robust foundation for the research community to advance the state of LLM agent reinforcement learning. Future directions include integrating sample-efficient search strategies (Bayesian optimization, multi-armed bandits) into the automated research pipeline, enabling cross-campaign knowledge transfer, and extending the swarm architecture to support online continual learning from deployment interactions.

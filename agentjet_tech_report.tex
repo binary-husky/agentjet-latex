@@ -39,28 +39,22 @@
 \maketitle
 
 \begin{abstract}
-We present \textbf{AgentJet}, a novel distributed swarm training framework for Large Language Model (LLM) agent reinforcement learning that fundamentally decouples training infrastructure from agent runtime environments. Unlike traditional centralized architectures where agent rollout and model training are tightly coupled, AgentJet introduces a flexible client-server paradigm: \textit{Swarm Servers} host trainable models and execute policy gradient updates on GPU clusters, while lightweight \textit{Swarm Clients} orchestrate agent workflows on arbitrary devices including GPU-less laptops. This architecture enables unprecedented flexibility: (1) \textbf{fault-tolerant training} where client crashes do not interrupt model updates, (2) \textbf{hot-swap debugging} allowing real-time agent code modifications during training, (3) \textbf{multi-model multi-agent RL} training heterogeneous models simultaneously without parameter sharing, and (4) \textbf{multi-task cocktail training} with isolated runtime environments per task. We further introduce a \textbf{timeline merging} algorithm that automatically consolidates redundant conversation contexts in multi-turn agent interactions, achieving 1.5-10$\times$ training speedup. AgentJet is fully open-source, framework-agnostic (supporting LangChain, AgentScope, raw HTTP), and demonstrates strong performance across diverse benchmarks including mathematical reasoning, game playing, and tool use tasks.
+We present \textbf{AgentJet}, a distributed swarm training framework for Large Language Model (LLM) agent reinforcement learning that fundamentally decouples training infrastructure from agent runtime environments. Unlike traditional centralized architectures where agent rollout and model training are tightly coupled, AgentJet introduces a flexible client-server paradigm: \textit{Swarm Servers} host trainable models and execute policy gradient updates on GPU clusters, while lightweight \textit{Swarm Clients} orchestrate agent workflows on arbitrary devices including GPU-less laptops. This architecture enables: (1) \textbf{fault-tolerant training} where client crashes do not interrupt model updates, (2) \textbf{hot-swap debugging} allowing real-time agent code modifications during training, (3) \textbf{multi-model multi-agent RL} training heterogeneous models simultaneously without parameter sharing, and (4) \textbf{multi-task cocktail training} with isolated runtime environments per task. We further introduce a \textbf{timeline merging} algorithm that automatically consolidates redundant conversation contexts in multi-turn agent interactions, achieving 1.5--10$\times$ training speedup. Building on this infrastructure, we present two higher-level capabilities: \textbf{vibe training}, a workflow in which practitioners express training intent through natural language and an AI coding assistant generates complete training code; and \textbf{automated research pipelines}, a fully autonomous system in which an AI research agent plans experiments, allocates GPU resources, executes multi-day training campaigns, and produces structured research reports without human intervention. We validate AgentJet across diverse benchmarks including mathematical reasoning, game playing, tool use, and medical dialogue tasks, and demonstrate that the automated research pipeline can independently conduct hyperparameter studies, model scale comparisons, and LoRA configuration analyses. AgentJet is fully open-source and framework-agnostic, supporting integration with LangChain, AgentScope, and any agent scaffolding that issues LLM inference requests.
 \end{abstract}
 
 \clearpage
 
 \input{sec/sec_intro}
-\input{sec/sec_architecture}
-\input{sec/sec_swarm}
-\input{sec/sec_vibe_rl}
-\input{sec/sec_auto_research}
-\input{sec/sec_timeline}
-\input{sec/sec_implementation}
-\input{sec/sec_experiments}
 \input{sec/sec_related}
+\input{sec/sec_agentjet}
+\input{sec/sec_swarm_training}
+\input{sec/sec_auto_research}
 \input{sec/sec_conclusion}
 \input{sec/sec_appendices}
 
 \clearpage
 
-
-\bibliographystyle{unsrt}
-\bibliography{sec/ref}
-
+\bibliographystyle{plain}
+\bibliography{references}
 
 \end{document}
