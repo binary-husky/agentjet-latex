@@ -1,60 +1,54 @@
-\documentclass[12pt,a4paper]{article}
-\usepackage[utf8]{inputenc}
+\documentclass{article}
+
+% NeurIPS style
+\usepackage[preprint]{neurips_2023}
+
 \usepackage{amsmath,amssymb}
+\usepackage{xeCJK}
+\setCJKmainfont{WenQuanYi Micro Hei}
 \usepackage{graphicx}
 \usepackage{hyperref}
 \usepackage{booktabs}
 \usepackage{algorithm}
 \usepackage{algorithmic}
-\usepackage{geometry}
-\usepackage{cite}
 \usepackage[table]{xcolor}
 \usepackage{url}
-\usepackage{fancyhdr}
 \usepackage{tcolorbox}
 \usepackage{tikz}
 \usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc, decorations.pathreplacing}
-\usepackage{flushend}
-
-\geometry{margin=1in}
+\usepackage{microtype}
 
 \hyphenation{AgentJet}
 
-\pagestyle{fancy}
-\fancyhf{}
-\rhead{Fu et al.: AgentJet}
-\lhead{\thepage}
-\cfoot{\thepage}
-
-\begin{document}
-
 \title{AgentJet: A Flexible Swarm Training Framework for Agentic Reinforcement Learning}
 
-\author{Qingxu Fu, Boyin Liu, Tao Shuchang
-\thanks{This work was conducted at Tongyi Lab, Alibaba Group.}%
-\thanks{Correspondence: \{fuqingxu.fqx, liuboyin.lby, taoshuchang.tsc\}@alibaba-inc.com}}
+\author{
+  Qingxu Fu\thanks{This work was conducted at Tongyi Lab, Alibaba Group. Correspondence: \texttt{\{fuqingxu.fqx, liuboyin.lby, taoshuchang.tsc\}@alibaba-inc.com}} \\
+  Tongyi Lab, Alibaba Group \\
+  \And
+  Boyin Liu \\
+  Tongyi Lab, Alibaba Group \\
+  \And
+  Shuchang Tao \\
+  Tongyi Lab, Alibaba Group \\
+}
 
-\date{\today}
+\begin{document}
 
 \maketitle
 
 \begin{abstract}
-We present \textbf{AgentJet}, a distributed swarm training framework for Large Language Model (LLM) agent reinforcement learning that fundamentally decouples training infrastructure from agent runtime environments. Unlike traditional centralized architectures where agent rollout and model training are tightly coupled, AgentJet introduces a flexible client-server paradigm: \textit{Swarm Servers} host trainable models and execute policy gradient updates on GPU clusters, while lightweight \textit{Swarm Clients} orchestrate agent workflows on arbitrary devices including GPU-less laptops. This architecture enables: (1) \textbf{fault-tolerant training} where client crashes do not interrupt model updates, (2) \textbf{hot-swap debugging} allowing real-time agent code modifications during training, (3) \textbf{multi-model multi-agent RL} training heterogeneous models simultaneously without parameter sharing, and (4) \textbf{multi-task cocktail training} with isolated runtime environments per task. We further introduce a \textbf{timeline merging} algorithm that automatically consolidates redundant conversation contexts in multi-turn agent interactions, achieving 1.5--10$\times$ training speedup. Building on this infrastructure, we present two higher-level capabilities: \textbf{vibe training}, a workflow in which practitioners express training intent through natural language and an AI coding assistant generates complete training code; and \textbf{automated research pipelines}, a fully autonomous system in which an AI research agent plans experiments, allocates GPU resources, executes multi-day training campaigns, and produces structured research reports without human intervention. We validate AgentJet across diverse benchmarks including mathematical reasoning, game playing, tool use, and medical dialogue tasks, and demonstrate that the automated research pipeline can independently conduct hyperparameter studies, model scale comparisons, and LoRA configuration analyses. AgentJet is fully open-source and framework-agnostic, supporting integration with LangChain, AgentScope, and any agent scaffolding that issues LLM inference requests.
+We present \textbf{AgentJet}, a distributed swarm training framework for Large Language Model (LLM) agent reinforcement learning that fundamentally decouples training infrastructure from agent runtime environments. Unlike traditional centralized architectures where agent rollout and model training are tightly coupled, AgentJet introduces a flexible client-server paradigm: \textit{Swarm Servers} host trainable models and execute policy gradient updates on GPU clusters, while lightweight \textit{Swarm Clients} orchestrate agent workflows on arbitrary devices including GPU-less laptops. This architecture enables: (1)~\textbf{fault-tolerant training} where client crashes do not interrupt model updates, (2)~\textbf{hot-swap debugging} allowing real-time agent code modifications during training, (3)~\textbf{multi-model multi-agent RL} training heterogeneous models simultaneously without parameter sharing, and (4)~\textbf{multi-task cocktail training} with isolated runtime environments per task. We further introduce a \textbf{timeline merging} algorithm that automatically consolidates redundant conversation contexts in multi-turn agent interactions, achieving 1.5--10$\times$ training speedup. Building on this infrastructure, we present two higher-level capabilities: \textbf{vibe training}, a workflow in which practitioners express training intent through natural language and an AI coding assistant generates complete training code; and \textbf{automated research pipelines}, a fully autonomous system in which an AI research agent plans experiments, allocates GPU resources, executes multi-day training campaigns, and produces structured research reports without human intervention. We validate AgentJet across diverse benchmarks including mathematical reasoning, game playing, tool use, and medical dialogue tasks, and demonstrate that the automated research pipeline can independently conduct hyperparameter studies, model scale comparisons, and LoRA configuration analyses. AgentJet is fully open-source and framework-agnostic, supporting integration with LangChain, AgentScope, and any agent scaffolding that issues LLM inference requests.
 \end{abstract}
-
-\clearpage
 
 \input{sec/sec_intro}
 \input{sec/sec_related}
 \input{sec/sec_agentjet}
-\input{sec/sec_swarm_training}
+\input{sec/sec_experiments}
 \input{sec/sec_auto_research}
 \input{sec/sec_conclusion}
-\input{sec/sec_appendices}
 
-\clearpage
-
-\bibliographystyle{plain}
+\bibliographystyle{plainnat}
 \bibliography{references}
 
 \end{document}

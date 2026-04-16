@@ -1,16 +1,62 @@
 
-\section{Automated Research Pipelines}
+\section{Vibe Training and Automated Research}
 \label{sec:auto_research}
 
-Beyond vibe training, AgentJet's decoupled architecture enables a more ambitious capability: fully automated, multi-day research campaigns in which an AI research agent autonomously plans experiments, allocates GPU resources, executes training runs, analyzes results, and iterates toward a research objective. We refer to this capability as \emph{automated research pipelines}.
+AgentJet's decoupled architecture enables two complementary AI-assisted workflows:
+\emph{vibe training}, which lowers the barrier to entry for agentic RL experiments,
+and \emph{automated research pipelines}, which enable fully autonomous multi-day research campaigns.
 
-\subsection{Motivation}
+\subsection{Vibe Training}
+\label{sec:vibe_rl}
+
+A recurring barrier in agentic reinforcement learning research is the significant engineering overhead required to go from a training idea to the first successful training curve.
+Researchers must write agent logic, design reward functions, prepare datasets, configure distributed training infrastructure, and debug failures across all of these components before any meaningful experiment can begin.
+AgentJet addresses this barrier through what we term \emph{vibe training}:
+a workflow in which practitioners express training intent through high-level natural language specifications,
+and an AI coding assistant generates the complete, executable training code.
+
+The simplicity of AgentJet's swarm client API is a key enabler.
+A complete training client requires only three conceptual components:
+a dataset reader that produces tasks,
+an agent function that executes a workflow given a task and an API endpoint,
+and a reward function that evaluates the agent's output.
+Because these components are expressed as ordinary Python functions communicating with the swarm server over HTTP,
+they fall well within the code generation capabilities of modern LLM-based coding assistants.
+
+The workflow proceeds in three stages.
+First, the practitioner writes a natural language prompt describing the training task,
+including the agent's objective and environment, the base model, the hardware configuration,
+and additional constraints such as agent framework or multi-agent adversarial training modes.
+Second, the coding assistant generates a complete training project:
+dataset generation, agent execution, reward computation, and the swarm client training loop.
+The practitioner launches the swarm server, runs the generated code, and inspects results.
+If issues arise, the practitioner describes the problem to the assistant, which generates a fix.
+This iterative loop is enabled by hot-swap debugging:
+the client can be killed, modified, and restarted in seconds without interrupting the server.
+Third, once the code runs correctly, the practitioner monitors training curves and agent behavior,
+adjusting reward functions or agent prompts through natural language instructions as needed.
+
+To illustrate, we describe a case study in which a ``Who is the Spy'' multi-agent game trainer
+is built entirely through natural language prompting.
+The practitioner provides a single prompt specifying the game rules, the base model (Qwen2.5-7B-Instruct),
+the hardware budget (8~GPUs), a request to generate mock game data,
+and two training modes: cooperative (civilians share a trainable 7B model while spies use a fixed frontier model)
+and adversarial (both teams use separate trainable 7B models on two swarm servers).
+The coding assistant produces a mock dataset generator, a game engine, agent executors, and swarm client scripts.
+During initial training, the monitoring dashboard reveals bugs in dataset code and role assignment;
+the assistant corrects these within two iterations, after which training proceeds normally with improving reward curves.
+
+\subsection{Automated Research Pipelines}
+
+Beyond vibe training, AgentJet enables a more ambitious capability: fully automated, multi-day research campaigns in which an AI research agent autonomously plans experiments, allocates GPU resources, executes training runs, analyzes results, and iterates toward a research objective.
+
+\subsubsection{Motivation}
 
 Empirical research in agentic reinforcement learning is inherently iterative. A typical investigation involves formulating hypotheses (e.g., ``does increasing LoRA rank improve multi-turn agent performance?''), designing controlled experiments to test them, executing training runs that may last hours or days, analyzing the resulting metrics, and using the findings to refine the next round of experiments. This cycle is labor-intensive not because any individual step is intellectually difficult, but because the mechanical overhead of configuring, launching, monitoring, and collecting results across many experiments creates a bottleneck that limits the pace of discovery.
 
 AgentJet's swarm architecture is particularly amenable to automation because the experiment interface is standardized: each training run is fully specified by a YAML configuration file and a Python client script, results are written to structured Markdown files, and the training lifecycle is observable through well-defined status signals. This regularity allows an AI agent to operate the entire experimental loop programmatically.
 
-\subsection{System Design}
+\subsubsection{System Design}
 
 \begin{figure*}[htbp]
 \centering
@@ -97,6 +143,7 @@ AgentJet's swarm architecture is particularly amenable to automation because the
 
 \begin{figure*}[htbp]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
     >=Stealth,
     node distance=0.5cm,
@@ -112,25 +159,25 @@ AgentJet's swarm architecture is particularly amenable to automation because the
     {\scriptsize Coarse-grained}\\
     {\scriptsize Exploration}
 };
-\node[stage, fill=blue!12] (s2) [right=2.2cm of s1] {
+\node[stage, fill=blue!12] (s2) [right=1.6cm of s1] {
     \textbf{Stage 2}\\
     {\scriptsize Fine-grained}\\
     {\scriptsize Refinement}
 };
-\node[stage, fill=blue!12] (s3) [right=2.2cm of s2] {
+\node[stage, fill=blue!12] (s3) [right=1.6cm of s2] {
     \textbf{Stage 3}\\
     {\scriptsize Architecture}\\
     {\scriptsize Variation}
 };
-\node[font=\Large, color=black!40] (dots) [right=1.5cm of s3] {$\cdots$};
-\node[stage, fill=green!12] (sf) [right=1.5cm of dots] {
+\node[font=\Large, color=black!40] (dots) [right=1.0cm of s3] {$\cdots$};
+\node[stage, fill=green!12] (sf) [right=1.0cm of dots] {
     \textbf{Stage $K$}\\
     {\scriptsize Final}\\
     {\scriptsize Validation}
 };
 
 % Final conclusion
-\node[rectangle, rounded corners=4pt, draw=black!70, fill=yellow!15, minimum width=2.4cm, minimum height=0.8cm, font=\small, align=center, line width=0.6pt] (final) [right=1.8cm of sf] {\textbf{Research}\\[-1pt]\textbf{Report}};
+\node[rectangle, rounded corners=4pt, draw=black!70, fill=yellow!15, minimum width=2.2cm, minimum height=0.8cm, font=\small, align=center, line width=0.6pt] (final) [right=1.2cm of sf] {\textbf{Research}\\[-1pt]\textbf{Report}};
 
 % Arrows between stages
 \draw[arr] (s1) -- (s2) node[midway, above, font=\tiny\itshape, color=black!50] {findings};
@@ -154,7 +201,8 @@ AgentJet's swarm architecture is particularly amenable to automation because the
     (ans1.south west) ++(0,-0.15) -- (ansf.south east |- ans1.south west) ++(0,-0.15)
     node[midway, below=8pt, font=\scriptsize, color=black!50, align=center] {Adaptive multi-stage exploration (typically 2--5 stages over several days)};
 
-\end{tikzpicture}
+\end{tikzpicture}%
+}
 \caption{Multi-stage research loop. Each stage consists of blueprint generation, parallel experiment execution on GPU clusters, and result analysis. Findings from each stage inform the design of the next, enabling adaptive convergence toward the research objective.}
 \label{fig:auto_research_loop}
 \end{figure*}
@@ -170,7 +218,7 @@ Each experiment blueprint is executed by a separate \emph{worker agent} running 
 \paragraph{GPU Resource Allocation.}
 The system supports multiple compute backends through a unified dispatch interface. A cloud backend (e.g., Alibaba PAI DLC) dynamically allocates GPU nodes by cloning pre-configured job templates with experiment-specific parameters. An SSH backend directly connects to user-provisioned servers and manages experiments within \texttt{tmux} sessions. In both cases, the leader agent runs on a CPU-only machine while orchestrating arbitrarily many GPU-intensive experiments in parallel. Switching between backends requires only a single command-line flag (\texttt{--runner}), with no changes to the research workflow.
 
-\subsection{Experiment Blueprint}
+\subsubsection{Experiment Blueprint}
 
 The experiment blueprint is the central communication artifact between the leader and worker agents. Each blueprint is a structured Markdown document containing seven standardized sections:
 
@@ -186,7 +234,7 @@ The experiment blueprint is the central communication artifact between the leade
 
 An optional \emph{additional notes} section provides environment preparation steps (e.g., dataset downloads, service initialization), key configuration references, and the aforementioned pre-experiment predictions. This standardized format ensures that blueprints are both human-auditable and machine-parseable, and that any experiment is fully reproducible from its blueprint alone.
 
-\subsection{Multi-Stage Adaptive Research Loop}
+\subsubsection{Multi-Stage Adaptive Research Loop}
 
 A research campaign proceeds through up to $K$ stages (typically $K \in [2, 5]$), each consisting of the following steps:
 
@@ -220,7 +268,7 @@ Once all experiments in a stage complete, the leader agent synthesizes the resul
 \paragraph{Step 5: Iteration or Termination.}
 If findings are inconclusive, the leader agent uses the stage conclusion to design the next batch of blueprints, narrowing the search space based on empirical evidence. After the final stage (or upon early termination), the leader produces a comprehensive research report including comparative tables, training curves, and an assessment of limitations.
 
-\subsection{Robustness and Error Recovery}
+\subsubsection{Robustness and Error Recovery}
 
 Long-running automated research campaigns inevitably encounter failures. The system addresses these at multiple levels through a defense-in-depth strategy:
 
@@ -237,7 +285,7 @@ When a worker agent detects a runtime error during training, it analyzes the err
 Each blueprint specifies a time budget. If an experiment exceeds this limit, the worker agent terminates training, collects whatever results are available, and signals completion. This ensures that a single stalled experiment cannot block an entire research campaign.
 
 
-\subsection{Case Studies}
+\subsubsection{Case Studies}
 \label{sec:auto_research_case_studies}
 
 We present results from six research topics conducted entirely by the automated research pipeline without human intervention during execution. All experiments were orchestrated by a leader agent driven by a cost-effective LLM, demonstrating that automated research does not require frontier-class models.
@@ -337,7 +385,7 @@ The leader agent applied the same framework to a medical dialogue task using the
 
 The leader agent also investigated the effectiveness of AgentJet's built-in training anomaly detection mechanism (\texttt{execute\_test}), which terminates training runs when reward scores fall below a predefined threshold. This meta-experiment---an automated study of a training framework feature using the framework itself---exemplifies the recursive applicability of the automated research pipeline.
 
-\subsection{Discussion}
+\subsubsection{Discussion}
 
 Automated research pipelines represent a qualitative shift from tool-assisted research to agent-conducted research. Several design decisions proved critical to the success of the case studies presented above.
 
