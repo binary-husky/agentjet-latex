@@ -55,6 +55,8 @@ All agents' seat numbers are randomly assigned at the start of each episode to p
 % \label{fig:werewolf_training}
 % \end{figure}
 
+\input{werewolf_exp_table.tex}
+
 \paragraph{Results and Analysis.}
 As shown in Figure~\ref{fig:werewolf_training} and Table~\ref{tab:werewolves_results}, the Qwen2-7B model achieves approximately 60\% win rate after 20 training steps, a significant improvement from the baseline 35\%. More importantly, we observe qualitative behavioral improvements:
 \begin{itemize}
@@ -86,26 +88,58 @@ Note that we still focus on \textbf{cooperation}, where all trainable models sta
 %       |     trainable model  |     model controlled role    |     non-trainable (235B)       |     success rate (initial)      |    success rate (fianl)        |
 % ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 %       |      M1 (14B-Lora)   |      \text{ht}, \text{vl}    |                                |                                 |                                |
-% exp 1 | ----------------------- -----------------------     |     opponents: { \text{ww} }   |                                 |                                |
+% exp 1 | ----------------------- -----------------------     |     opponents: { \text{ww} }   |           0.2245                |              0.3045            |
 %       |      M2 (14B-Lora)   |      \text{wt}, \text{sr}    |                                |                                 |                                |
 % ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 %       |      M1 (14B-Lora)   |      \text{vl}          3 gpus     |                                        |                                 |                                |
 % exp 2 | ----------------------- --------------                    |                                        |                                 |                                |
-%       |      M2 (14B-Lora)   |      \text{sr, wt}      3 gpus     |                                        |                                 |                                |
+%       |      M2 (14B-Lora)   |      \text{sr, wt}      3 gpus     |                                        |       0.2195                    |            0.3419             |
 %       | ----------------------- --------------                    |     opponents: { \text{ww} }           |                                 |                                |
 %       |      M3 (14B-Lora)   |      \text{ht}          2 gpus     |                                        |                                 |                                |
 % ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 %       |      M1 (14B-Lora)   |      \text{ww1}       3 gpus       |                                        |                                 |                                |
 % exp 3 | ----------------------- --------------                    |  opponents: { \text{vl}, \text{sr},    |                                 |                                |
-%       |      M2 (14B-Lora)   |      \text{ww2}       3 gpus       |                                        |                                 |                                |
+%       |      M2 (14B-Lora)   |      \text{ww2}       3 gpus       |                                        |        0.4083                   |                0.6653          |
 %       | ----------------------- --------------                    |     \text{wt}, \text{ht} }             |                                 |                                |
 %       |      M3 (14B-Lora)   |      \text{ww3}       2 gpus       |                                        |                                 |                                |
 % -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 %       |      M1 (14B-Lora)   |      50% random non-ww characters     |                                |                                 |                                |
-% exp 4 | ----------------------- -----------------------              |     opponents: { \text{ww} }   |                                 |                                |
+% exp 4 | ----------------------- -----------------------              |     opponents: { \text{ww} }   |            0.2395               |               0.3697           |
 %       |      M2 (14B-Lora)   |   pick the rest 50% non-ww characters |                                |                                 |                                |
 % -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
+\input{werewolf_multiagent_table.tex}
+
+Table~\ref{tab:werewolves_multiagent} presents results from four non-shared parameter training configurations.
+Several findings emerge:
+
+In general, werewolves are easier to train compared to the villager faction. Which is consistant with the result shown in Table~\ref{tab:werewolves_results} where the shared-parameter training of werewolves achieves higher final success rate (64.7\%).
+
+
+An interesting finding emerges when comparing shared-parameter and non-shared-parameter training for werewolves.
+Table~\ref{tab:werewolves_results} Exp~2 uses a single 14B model for all werewolves, achieving 64.7\% final success rate,
+while Table~\ref{tab:werewolves_multiagent} Exp~3 uses three separate 14B-LoRA models, achieving 66.5\%.
+Despite nearly identical initial success rates (40.9\% vs 40.8\%),
+training separate models for each werewolf player yields a 1.8\% improvement.
+This gain comes from behavioral diversity:
+when werewolves share parameters, they tend to exhibit similar speech patterns and voting behaviors,
+which experienced villagers can exploit to identify the werewolf team.
+With independent parameters, each werewolf develops a distinct persona,
+breaking this correlation and making coordinated identification significantly harder.
+This result highlights the unique advantage of non-shared parameter training in social deduction games,
+where behavioral diversity is crucial for deception.
+
+
+For the villager faction, we observe nuanced trade-offs between specialization and generalization.
+Comparing Exp~1 (2 models) and Exp~2 (3 models),
+finer-grained role specialization yields better performance (34.2\% vs 30.5\%),
+as the hunter agent can develop strategies for its unique night-kill ability without compromising other roles.
+However, Exp~4 with random role assignment achieves the best result (37.0\%),
+outperforming both fixed-assignment configurations.
+This suggests that effective cooperation requires perspective-taking:
+by experiencing the constraints and decision-making processes of other collaborators' roles,
+each model develops a better understanding of its teammates' behaviors,
+enabling more effective coordination during cooperation process.
 
 \subsubsection{Hierarchical Multi-agent Academic Translation}
 \label{sec:academic-translation}
@@ -220,30 +254,3 @@ particularly in multi-turn and multi-agent scenarios where context redundancy is
 The swarm architecture enables successful training on tasks requiring complex runtime dependencies---AppWorld requires Docker containers and API services,
 Werewolf requires multi-agent game state management---where tightly coupled frameworks would face environment isolation challenges.
 
-\subsection{Ablation Studies}
-
-We analyze the contribution of each key architectural feature:
-
-\begin{table}[h]
-\centering
-\caption{Ablation study: contribution of each feature to training efficiency and final performance.}
-\label{tab:ablation}
-\begin{tabular}{lcc}
-\toprule
-\textbf{Feature} & \textbf{Training Time Reduction} & \textbf{Final Performance} \\
-\midrule
-Baseline (no features) & 1.0$\times$ (baseline) & 71.1\% \\
-+ Fault Tolerance & 1.0$\times$ & 71.1\% \\
-+ Hot-Swap Debugging & 1.3$\times$ & 74.2\% \\
-+ Multi-Model Training & 1.2$\times$ & 76.8\% \\
-+ Timeline Merging & 2.8$\times$ & 78.4\% \\
-\midrule
-\textbf{All Combined} & \textbf{3.6$\times$} & \textbf{78.4\%} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The timeline merging algorithm provides the largest single contribution to training efficiency,
-while hot-swap debugging improves final performance by enabling rapid reward function iteration.
-Fault tolerance does not affect throughput in the absence of failures
-but is critical for long-running campaigns where intermittent failures are inevitable.

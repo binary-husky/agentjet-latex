@@ -2,9 +2,14 @@
 \section{Vibe Training and Automated Research}
 \label{sec:auto_research}
 
-AgentJet's decoupled architecture enables two complementary AI-assisted workflows:
+
+
+
+AgentJet's decoupled swarm architecture enables two complementary AI-assisted workflows:
 \emph{vibe training}, which lowers the barrier to entry for agentic RL experiments,
 and \emph{automated research pipelines}, which enable fully autonomous multi-day research campaigns.
+
+
 
 \subsection{Vibe Training}
 \label{sec:vibe_rl}
@@ -23,7 +28,27 @@ and a reward function that evaluates the agent's output.
 Because these components are expressed as ordinary Python functions communicating with the swarm server over HTTP,
 they fall well within the code generation capabilities of modern LLM-based coding assistants.
 
-The workflow proceeds in three stages.
+Vibe training enables four distinct pathways into AgentJet's training ecosystem:
+
+\begin{itemize}
+\item \textbf{Creating New RL Tasks from Scratch.}
+Researchers can describe a novel training task in natural language---specifying the environment dynamics, agent objectives, and reward criteria---and receive a complete, runnable training client. This pathway is ideal for exploring new research directions without the upfront engineering investment that typically delays experimentation.
+
+\item \textbf{Converting Existing Agentic Loops.}
+Practitioners with existing agent workflows, whether whitebox (source code available) or blackbox (API-only access), can wrap them for RL training with minimal modification. The swarm client treats the agent as a callable function; the only requirement is that it accepts a task and API endpoint and returns a trajectory. This allows teams to RL-finetune production agents without rewriting their core logic.
+
+\item \textbf{Porting Tasks from Other Frameworks.}
+RL tasks originally developed in other frameworks (e.g., OpenAI Gym, Gymnasium, or custom research codebases) can be converted to swarm-compatible clients. Because AgentJet's interface is HTTP-based and framework-agnostic, the conversion typically involves wrapping the existing task's reset/step/reward logic in a thin adapter layer that the coding assistant can generate automatically.
+
+\item \textbf{Integrating Non-Python Agents.}
+AgentJet's architecture is not limited to Python agents. Any agent that can communicate over HTTP---including those implemented in other languages (TypeScript, Rust, Go) or deployed as external services---can participate in swarm training. The client simply forwards inference requests to the swarm server and collects responses, enabling organizations to train agents built on diverse technology stacks without rewriting them in Python.
+\end{itemize}
+
+\paragraph{Hardware Accessibility.}
+The decoupled swarm architecture also democratizes hardware requirements. Because the swarm client runs independently of the server, practitioners can develop and test training clients on their laptops while the GPU-intensive model inference and gradient computation occur on remote servers. This separation allows researchers to iterate on agent logic locally using CPU-only machines, only connecting to GPU resources when ready for actual training runs.
+
+\paragraph{Workflow.}
+The vibe training workflow proceeds in three stages.
 First, the practitioner writes a natural language prompt describing the training task,
 including the agent's objective and environment, the base model, the hardware configuration,
 and additional constraints such as agent framework or multi-agent adversarial training modes.
@@ -36,6 +61,7 @@ the client can be killed, modified, and restarted in seconds without interruptin
 Third, once the code runs correctly, the practitioner monitors training curves and agent behavior,
 adjusting reward functions or agent prompts through natural language instructions as needed.
 
+\paragraph{Case Study: Who is the Spy.}
 To illustrate, we describe a case study in which a ``Who is the Spy'' multi-agent game trainer
 is built entirely through natural language prompting.
 The practitioner provides a single prompt specifying the game rules, the base model (Qwen2.5-7B-Instruct),

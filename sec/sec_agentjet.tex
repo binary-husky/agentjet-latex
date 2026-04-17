@@ -7,7 +7,7 @@ We introduce AgentJet, a distributed agentic reinforcement learning framework th
 \label{sec:system_architecture}
 
 \begin{figure}[htbp]
-\centerline{\begin{tcolorbox}[colframe=gray, colback=white, arc=4pt, boxrule=0.5pt, boxsep=0pt, left=0pt, right=0pt, top=0pt, bottom=0pt, width=0.9\linewidth]
+\centerline{\begin{tcolorbox}[colframe=gray, colback=white, arc=4pt, boxrule=0.5pt, boxsep=2pt, width=0.9\linewidth]
 \includegraphics[width=\linewidth]{fig/new_swarm.png}
 \end{tcolorbox}}
 \caption{AgentJet swarm training architecture. Swarm servers (training nodes) host models on GPU clusters, while swarm clients (sampling nodes) execute agent workflows from arbitrary devices. The two node types communicate through a bidirectional HTTP-based protocol.}
@@ -30,7 +30,7 @@ The independence of swarm clients is equally consequential. Because each client 
 \label{sec:interaction}
 
 \begin{figure}[htbp]
-\centerline{\begin{tcolorbox}[colframe=gray, colback=white, arc=4pt, boxrule=0.5pt, boxsep=0pt, left=0pt, right=0pt, top=0pt, bottom=0pt, width=0.9\linewidth]
+\centerline{\begin{tcolorbox}[colframe=gray, colback=white, arc=4pt, boxrule=0.5pt, boxsep=2pt, width=0.9\linewidth]
 \includegraphics[width=\linewidth]{fig/communication_cropped.pdf}
 \end{tcolorbox}}
 \caption{Interaction paradigm between swarm server and client nodes, showing network establishment, episode lifecycle, and asynchronous weight update trigger.}
@@ -111,7 +111,9 @@ AgentJet enables rapid iteration on agent code and reward functions without term
 This contrasts with traditional frameworks where code changes require full pipeline restarts including model loading and vLLM initialization, resulting in 5--10 minute iteration cycles. With AgentJet, developers iterate in seconds rather than minutes.
 
 \begin{figure}[htbp]
-\centerline{\includegraphics[width=0.9\linewidth]{fig/fig5_debugging.png}}
+\centerline{\begin{tcolorbox}[colframe=gray, colback=white, arc=4pt, boxrule=0.5pt, boxsep=2pt, width=0.9\linewidth]
+\includegraphics[width=\linewidth]{fig/fig5_debugging.png}
+\end{tcolorbox}}
 \caption{Hot-swap debugging workflow: modify code, restart client, continue training.}
 \label{fig:debugging}
 \end{figure}
@@ -128,11 +130,6 @@ AgentJet removes the single-model constraint of conventional frameworks, enablin
 
 This unlocks research directions including heterogeneous team collaboration (models of different capability levels in competitive or cooperative settings), cascaded decision optimization (large models for planning, small models for execution), and model specialization across sub-tasks.
 
-\begin{figure}[htbp]
-\centerline{\includegraphics[width=0.9\linewidth]{fig/fig6_multi_model.png}}
-\caption{Multi-model training topology: 7B and 14B models trained simultaneously with different roles.}
-\label{fig:multi_model}
-\end{figure}
 
 \subsubsection{Multi-Task Cocktail Training}
 
@@ -200,16 +197,3 @@ ignore\_tools & Ignores tool definitions & Dynamic tool lists \\
 
 The text-level matching strategy is recommended by default, achieving 1.5--10$\times$ training speedup in multi-turn scenarios.
 
-\subsection{Implementation}
-\label{sec:implementation}
-
-AgentJet is implemented in Python with four key components:
-
-\begin{itemize}
-\item \textbf{Swarm Server}: Built on the VERL backend for efficient GPU utilization, integrated with vLLM/SGLang for inference.
-\item \textbf{Swarm Client}: Pure Python process with no model loading, using httpx for HTTP communication.
-\item \textbf{Context Tracker}: Transparent middleware that captures token-level information from OpenAI-compatible API calls.
-\item \textbf{Reward Framework}: Modular reward computation supporting programmatic judges, rule-based verifiers, and external graders.
-\end{itemize}
-
-The system provides comprehensive logging at token-level resolution and a built-in performance tracking dashboard monitoring training curves across benchmarks and Git versions. AgentJet is fully open-source and available at \url{https://github.com/modelscope/AgentJet}.
