@@ -1,0 +1,8 @@
+# Experiment Finish Flag - KL Type: mse (k2)
+
+Experiment completed at: 2026-04-10 22:50:58
+Status: Terminated due to node crash (not time limit)
+Final validation step: 40
+Final task_pass_rate@1: 0.1325 (13.25%)
+
+This flag marks the experiment as complete.

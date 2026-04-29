@@ -25,7 +25,7 @@ The practitioner writes a natural language prompt describing the training task, 
 The coding assistant generates a complete training project: dataset generation, agent execution, reward computation, and the swarm client training loop. The practitioner launches the swarm server, runs the generated code, and inspects results using AgentJet's monitoring tools. If issues arise, the practitioner describes the problem to the assistant, which generates a fix. This iterative loop is enabled by hot-swap debugging: the client can be killed, modified, and restarted in seconds without interrupting the server or losing collected samples.
 
 \paragraph{Stage 3: Training and Iteration.}
-Once the code runs correctly, the practitioner monitors training curves and agent behavior. If dynamics are unsatisfactory (reward plateaus, mode collapse, undesired strategies), the practitioner adjusts reward functions, modifies agent prompts, tunes hyperparameters, or restructures the agent workflow---all through natural language instructions---and restarts the client to continue.
+Once the code runs correctly, the practitioner monitors training curves and agent behavior. If dynamics are unsatisfactory (reward plateaus, mode collapse, undesired strategies), the practitioner adjusts reward functions, modifies agent prompts, tunes hyperparameters, or restructures the agent workflow, all through natural language instructions, and restarts the client to continue.
 
 \subsubsection{Case Study: Multi-Agent Game Training}
 
@@ -71,7 +71,7 @@ Countdown Game & Qwen-7B & 2.7$\times$ & 82.4\% & 88.1\% & +5.7\% \\
 \end{tabular}
 \end{table*}
 
-Results demonstrate significant training speedup from timeline merging, particularly in multi-turn and multi-agent scenarios where context redundancy is greatest (4.2$\times$ for Werewolf, 3.1$\times$ for AppWorld). The swarm architecture enables successful training on tasks requiring complex runtime dependencies---AppWorld requires Docker containers and API services, Werewolf requires multi-agent game state management---where tightly coupled frameworks would face environment isolation challenges.
+Results demonstrate significant training speedup from timeline merging, particularly in multi-turn and multi-agent scenarios where context redundancy is greatest (4.2$\times$ for Werewolf, 3.1$\times$ for AppWorld). The swarm architecture enables successful training on tasks requiring complex runtime dependencies: AppWorld requires Docker containers and API services, and Werewolf requires multi-agent game state management. Tightly coupled frameworks would face environment isolation challenges in such scenarios.
 
 \subsubsection{Ablation Studies}
 

@@ -1,9 +1,12 @@
 \section{AgentJet}
 \label{sec:agentjet}
 
-We introduce AgentJet, a distributed agentic reinforcement learning framework that coordinates heterogeneous devices---with or without GPUs---to train multiple LLM models simultaneously for single-agent or multi-agent tasks. This section presents the core architecture, its key capabilities, the timeline merging algorithm for training efficiency, and implementation details.
+We introduce AgentJet, a distributed agentic reinforcement learning framework that coordinates heterogeneous devices, with or without GPUs,
+to train one LLM model or multiple LLM models simultaneously, optimizing task performance and model capabilities.
+AgentJet has a unique swarm architecture, in which multiple nodes join togather and form a training network to easily handle all kinds of agentic training scenarios.
 
-\subsection{Swarm Training Architecture}
+
+\subsection{Swarm Architecture}
 \label{sec:system_architecture}
 
 \begin{figure}[htbp]
@@ -14,17 +17,21 @@ We introduce AgentJet, a distributed agentic reinforcement learning framework th
 \label{fig:system_arch}
 \end{figure}
 
-As illustrated in Figure~\ref{fig:system_arch}, AgentJet employs a swarm training architecture orchestrated through two types of nodes connected by a lightweight HTTP-based protocol:
+
+% 这里缺个引子
+
+As illustrated in Figure~\ref{fig:system_arch},
+AgentJet employs a swarm training architecture orchestrated through two types of nodes deployed on one or multiple hardware devices:
 
 \begin{itemize}
-    \item \textbf{Swarm Server Nodes (Training Nodes).} Each server node is a VERL-based training engine running on a GPU server or cluster. Server nodes execute LLM policy gradient updates, host vLLM/SGLang inference APIs with automatic context tracking, and manage episode lifecycles. Multiple server nodes can operate concurrently, each serving and training a distinct model (e.g., Qwen3-32B and Qwen3-14B), enabling non-shared-parameter multi-agent training.
+    \item \textbf{Swarm Server Nodes (Training Nodes).} Each server node is a training engine running on a GPU server or cluster. Server nodes execute LLM policy gradient updates, host vLLM/SGLang inference APIs with automatic context tracking, and manage episode lifecycles. Multiple server nodes can operate concurrently, each serving and training a distinct model (e.g., Qwen3-32B and Qwen3-14B), enabling non-shared-parameter multi-agent training. Our current server node implementation is verl-based for best competibility for most RL algorithms.
 
-    \item \textbf{Swarm Client Nodes (Sampling Nodes).} Client nodes are lightweight, CPU-only processes that can run on any device---workstations, laptops, or the same machines hosting servers. Each client executes arbitrary agent workflows, reads datasets, runs agent loops, computes task-specific rewards, and commits episode trajectories to one or more swarm servers via web-based APIs.
+    \item \textbf{Swarm Client Nodes (Sampling Nodes).} Client nodes are lightweight, CPU-only processes that can run on any device, including workstations, laptops, or the same machines hosting servers. Each client executes arbitrary agent workflows, reads datasets, runs agent loops, computes task-specific rewards. As clients interact with the server's inference API, the server transparently captures all context for training. Moreover, all clients are fully authorized to manipute all server nodes to update training configurations, terminate or restart training, and fetch training progress. Meanwhile, clients nodes can always safely restart, and re-join the training network without affecting the overall training process.
 \end{itemize}
 
-A defining feature of this architecture is its \emph{many-to-many topology}. Each server independently hosts and trains a distinct model, while each client can route inference requests to any subset of servers based on agent roles. This directly unlocks non-shared-parameter multi-agent reinforcement learning, where agents within a cooperative or competitive team are backed by different models with independent parameter spaces.
+A training network (swarm) is composed by interconnected server and client nodes. The number of servers depends on the number of models being trained, as each server independently hosts and trains a distinct model. while each client can route inference requests to any subset of servers based on agent roles. This directly unlocks non-shared-parameter multi-agent reinforcement learning, where agents within a cooperative or competitive team are backed by different models with independent parameter spaces.
 
-The independence of swarm clients is equally consequential. Because each client is a self-contained process with no shared state or memory coupling to the server, practitioners can freely terminate, modify, and restart individual clients while the rest of the swarm continues training uninterrupted. Different clients can run in entirely isolated runtime environments---separate Docker containers, virtual machines, or even distinct operating systems---making it natural to conduct multi-task cocktail training where each task demands its own dependencies, security boundaries, or hardware configurations.
+The independence of swarm clients is equally consequential. Because each client is a self-contained process with no shared state or memory coupling to the server, practitioners can freely terminate, modify, and restart individual clients while the rest of the swarm continues training uninterrupted. Different clients can run in entirely isolated runtime environments, such as separate Docker containers, virtual machines, or even distinct operating systems, making it natural to conduct multi-task cocktail training where each task demands its own dependencies, security boundaries, or hardware configurations.
 
 \subsection{Swarm Interaction Paradigm}
 \label{sec:interaction}

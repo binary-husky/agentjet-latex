@@ -1,0 +1,114 @@
+\subsection{AIME Mathematical Reasoning with Swarm RL}
+\label{sec:aime}
+
+To validate AgentJet on a high-difficulty single-agent reasoning workload, we run
+GRPO~\citep{shao2024deepseekmath} swarm training on the AIME benchmarks
+(American Invitational Mathematics Examination problems from 2024, 2025, and 2026,
+30 problems per year) using three different base models.
+The three runs share an identical recipe and differ only in which dense LLM is loaded by
+the swarm server, isolating the contribution of the base model.
+
+\textbf{Setup.}
+Each run uses a single agent that produces a free-form chain-of-thought followed by
+a boxed final answer; the trainable LLM is hosted on one swarm-server node with
+\textbf{8\,$\times$\,GPU FSDP} ($\text{ulysses\_sp}=1$, parameter and optimizer offload enabled)
+while the swarm clients drive AIME problems concurrently.
+Rollout uses \texttt{vllm} with $T{=}0.9$, $n{=}8$ samples per problem, prompt length
+3000 tokens, response length 15{,}000 tokens.
+Training optimizes the policy with GRPO
+(advantage estimator \texttt{grpo}, group-wise standardised advantages, $\text{kl\_loss\_coef}=2{\times}10^{-3}$,
+\texttt{low\_var\_kl}, $\text{clip\_ratio}=0.2$),
+AdamW at $\text{lr}=1{\times}10^{-6}$ with constant schedule, train batch 16,
+PPO mini-batch 16 with $\text{ppo\_epochs}=2$, gradient checkpointing on,
+and one reference-policy KL term computed on the fly.
+Validation runs every 20 training steps with greedy decoding ($T{=}0$) and $\text{val\_pass\_n}=4$ rollouts per problem;
+we report \textit{pass@1} (fraction of problems where the first sampled answer is correct,
+averaged over rollouts) and \textit{pass@2} (fraction of problems where at least one of two sampled answers is correct).
+Reward is the binary verifier score on the boxed answer; no shaping is used.
+
+\textbf{Models compared.}
+The three swarm-server backbones are:
+\textbf{(A)} \emph{Qwen3-8B} (run \texttt{20260427\_032126}),
+\textbf{(B)} \emph{Qwen3-14B} (run \texttt{20260427\_032135}), and
+\textbf{(C)} \emph{Qwen2.5-14B-Instruct} (run \texttt{20260427\_032439}).
+All three runs were launched on 2026-04-27 with the experiment template
+\texttt{aime\_swarm\_14b\_v33\_ppoepoch4\_v3}.
+The first two probe how Qwen3 scales (8B \,$\to$\, 14B) under the same RL pipeline;
+the third anchors against an older-generation 14B instruct model trained on the same recipe.
+
+\textbf{Results.}
+Figure~\ref{fig:aime_pass1} reports pass@1 over training, broken out by AIME year;
+Figure~\ref{fig:aime_pass2} shows the corresponding pass@2 curves;
+Figure~\ref{fig:aime_avg} aggregates both metrics across the three years.
+Table~\ref{tab:aime_results} summarises the initial, best, and final checkpoints for each (model, dataset) pair.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{aime_exp/fig_aime_pass1.pdf}
+\caption{
+AIME pass@1 (\%) versus training step for the three base models, broken out by year.
+Validation uses greedy decoding with 4 rollouts per problem on 30 problems per dataset.
+Qwen3 backbones start from a much stronger zero-shot baseline than Qwen2.5-14B-Instruct,
+and Qwen3-14B is the most stable across years; all three runs improve on AIME-2026
+within roughly 100 training steps before mild plateau or oscillation.
+}
+\label{fig:aime_pass1}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{aime_exp/fig_aime_pass2.pdf}
+\caption{
+AIME pass@2 (\%) versus training step. The pass@2 curves track pass@1 closely but
+sit roughly 8--15 points higher, indicating the policy retains useful diversity
+under the GRPO update rather than collapsing onto a single deterministic mode.
+}
+\label{fig:aime_pass2}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{aime_exp/fig_aime_avg.pdf}
+\caption{
+Pass@1 and pass@2 averaged across AIME-2024/2025/2026 for the three models.
+Qwen3-14B is consistently strongest in absolute terms; Qwen3-8B shows the largest
+relative gain from RL ($\approx +10$ points pass@1 between step 0 and step 60--140);
+Qwen2.5-14B-Instruct lifts off a much weaker $\sim$10\% baseline and peaks near step 100--120.
+}
+\label{fig:aime_avg}
+\end{figure}
+
+\input{aime_exp/aime_results_table.tex}
+
+\textbf{Observations.}
+Three findings stand out.
+First, swarm GRPO is a uniform productivity gain across all three backbones:
+every (model, dataset) pair has a checkpoint that outperforms its step-0 zero-shot baseline
+on pass@1 and on pass@2, with average pass@1 lifts of
+$+12.2$ pts (Qwen2.5-14B-Instruct, $9.5{\to}21.7$ at step 120),
+$+9.4$ pts (Qwen3-14B, $45.6{\to}55.0$ at step 100), and
+$+11.1$ pts (Qwen3-8B, $37.2{\to}48.3$ at step 60) over the three AIME years.
+Second, model generation matters more than parameter count for this reasoning workload:
+\emph{Qwen3-8B already outperforms Qwen2.5-14B-Instruct after RL} on every AIME year,
+and the 8B-vs-14B gap inside the Qwen3 family is small (1--5 points pass@1 at the best checkpoint).
+This is consistent with Qwen3's improved pre-training math coverage and supports using
+Qwen3-8B as the default swarm backbone when GPU budget is constrained.
+Third, all three runs show mild over-training past step 100--140 on at least one of the years
+(e.g.\ Qwen3-8B's AIME-2024 dips from 63.3 at step 60 to 53.3 at step 120 before recovering;
+Qwen3-14B's AIME-2024 drops from 63.3 at step 80 to 58.3 at step 120;
+Qwen2.5-14B-Instruct collapses on AIME-2024 from 30.0 at step 120 to 15.0 at step 180).
+This pattern, paired with a stable KL term ($\text{kl\_loss\_coef}=2{\times}10^{-3}$, \texttt{low\_var\_kl}),
+suggests early stopping or a slightly larger KL penalty would tighten the final-checkpoint score;
+the highest val-pass@1 checkpoint is between step 60 and 120 in all three runs and we treat that as the deliverable model.
+
+\textbf{Throughput sanity check.}
+With \texttt{enable\_swarm\_mode=true}, \texttt{enable\_interchange\_server=true},
+and the swarm server holding the trainable model in FSDP while the swarm client
+drives 30~AIME tasks $\times$ 8 rollouts per validation, the per-eval-step
+overhead is dominated by vLLM rollout rather than the policy update --- exactly
+the regime the AgentJet client/server split is designed for.
+The same recipe (only the model path changed) being able to drive
+Qwen3-8B, Qwen3-14B, and Qwen2.5-14B-Instruct to convergence with no other code
+changes is itself the framework-level claim we make for AgentJet:
+the experiment is reproducible by editing a single \texttt{ajet.model.path} field
+in the YAML.

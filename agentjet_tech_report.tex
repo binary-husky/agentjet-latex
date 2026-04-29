@@ -21,6 +21,9 @@
 \usepackage{tikz}
 \usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc, decorations.pathreplacing}
 \usepackage{microtype}
+\usepackage{enumitem}
+\setlist[enumerate]{leftmargin=*, labelsep=0.5em}
+\setlist[itemize]{leftmargin=*, labelsep=0.5em}
 
 \hyphenation{AgentJet}
 
@@ -54,5 +57,7 @@ We present \textbf{AgentJet}, a distributed swarm training framework for Large L
 
 \bibliographystyle{plainnat}
 \bibliography{references}
+
+\input{sec/sec_appendix}
 
 \end{document}

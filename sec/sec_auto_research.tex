@@ -1,428 +1,398 @@
 
-\section{Vibe Training and Automated Research}
+\section{Automated Research}
 \label{sec:auto_research}
 
+Artificial intelligence research assistance in the LLM reinforcement learning domain is increasingly important as training pipelines grow more complex and experiments scale up.
+On one hand, classic RL research typically involves only a few dozen hyperparameters, but LLM RL frameworks can easily encompass hundreds of core training hyperparameters due to hardware, model, and algorithmic diversity.
+There are always clusters of settings whose impact on experiments remains unknown until ablation studies are performed (for example, vLLM has many engine arguments rumored to cause RL failures in the community, yet little evidence exists to support or refute these claims), and it has become a substantial burden for human researchers to investigate whether seemingly trivial settings can actually cause significant deviations.
+On the other hand, most agentic training setups are bundled with sophisticated external services, e.g., sandboxes, search services, reward models, and application simulators. These external dependencies are irrelevant to research innovation, yet a minor glitch or misconfiguration can nullify algorithmic advances entirely.
+That is why we introduce automated research pipelines in AgentJet: to offload the tedious yet critical tasks of hyperparameter investigation, infrastructure debugging, and systematic ablation to autonomous agents, freeing researchers to focus on algorithmic innovation rather than engineering overhead.
 
 
-
-AgentJet's decoupled swarm architecture enables two complementary AI-assisted workflows:
-\emph{vibe training}, which lowers the barrier to entry for agentic RL experiments,
-and \emph{automated research pipelines}, which enable fully autonomous multi-day research campaigns.
+AgentJet's swarm architecture enables two complementary agent-assisted capabilities that facilitate RL academic research:
+\begin{enumerate}
+\item \emph{AgentJet Vibe training}, which enables researchers to rapidly create new RL tasks, test and deploy external training dependences (such as LLM-As-Judge reward services and Appworld services) without human attention, convert agentic loops (no matter whitebox or blackbox, user-in-loop or fully autonomous) into trainable pipelines, and even migrate tasks from other frameworks.
+\item \emph{AgentJet Automated research}, which enable long-running autonomous research projects with parallel experiment execution, efficient GPU cluster utilization, and cost-effective automation powered by fully open-source models and coding agents.
+\end{enumerate}
 
 
 
 \subsection{Vibe Training}
 \label{sec:vibe_rl}
 
-A recurring barrier in agentic reinforcement learning research is the significant engineering overhead required to go from a training idea to the first successful training curve.
-Researchers must write agent logic, design reward functions, prepare datasets, configure distributed training infrastructure, and debug failures across all of these components before any meaningful experiment can begin.
-AgentJet addresses this barrier through what we term \emph{vibe training}:
-a workflow in which practitioners express training intent through high-level natural language specifications,
-and an AI coding assistant generates the complete, executable training code.
 
-The simplicity of AgentJet's swarm client API is a key enabler.
-A complete training client requires only three conceptual components:
-a dataset reader that produces tasks,
-an agent function that executes a workflow given a task and an API endpoint,
-and a reward function that evaluates the agent's output.
-Because these components are expressed as ordinary Python functions communicating with the swarm server over HTTP,
-they fall well within the code generation capabilities of modern LLM-based coding assistants.
 
-Vibe training enables four distinct pathways into AgentJet's training ecosystem:
+% During training, the swarm client only need to perform the agent loop iteration across the dataset:
+% (1) read a task from dataset, (2) spawn the agent with url and api-key given by the swarm server, (3) execute the agent loop (regardless whether the agent is opensource or blackbox) and (4) compute reward and report back to the swarm server.
 
-\begin{itemize}
-\item \textbf{Creating New RL Tasks from Scratch.}
-Researchers can describe a novel training task in natural language---specifying the environment dynamics, agent objectives, and reward criteria---and receive a complete, runnable training client. This pathway is ideal for exploring new research directions without the upfront engineering investment that typically delays experimentation.
 
-\item \textbf{Converting Existing Agentic Loops.}
-Practitioners with existing agent workflows, whether whitebox (source code available) or blackbox (API-only access), can wrap them for RL training with minimal modification. The swarm client treats the agent as a callable function; the only requirement is that it accepts a task and API endpoint and returns a trajectory. This allows teams to RL-finetune production agents without rewriting their core logic.
+A recurring barrier in agentic reinforcement learning research is the significant engineering overhead required
+to go from a training idea to the first successful training curve.
+Researchers must establish agent logic,
+design reward functions,
+prepare datasets,
+configure distributed training infrastructure,
+and debug failures across all of these components
+before an experiment can begin.
+AgentJet addresses this barrier through \emph{vibe training}.
+The classic RL frameworks' significant drawback is that even the minimum change in the agent loop or reward design will cause a complete reboot of the entire training process.
+In contrast, AgentJet's unique swarm training framework fully decouples agent logic and
+reduces the time required to applying agent modifications from minutes to just a few seconds,
+allowing any coding agents to take over the agent develop process and establish a rapid agent loop and reward iteration cycle for reinforcement learning.
 
-\item \textbf{Porting Tasks from Other Frameworks.}
-RL tasks originally developed in other frameworks (e.g., OpenAI Gym, Gymnasium, or custom research codebases) can be converted to swarm-compatible clients. Because AgentJet's interface is HTTP-based and framework-agnostic, the conversion typically involves wrapping the existing task's reset/step/reward logic in a thin adapter layer that the coding assistant can generate automatically.
+% The simplicity of AgentJet's swarm design is what makes vibe training feasible compared to other language model RL frameworks.
+A typical method use AgentJet vibe training module is as follows:
+(1) Firstly, researchers start by describing a training task in natural language,
+specifying the environment dynamics, agent objectives, and reward criteria, and important training settings such as the number of GPUs to allocate.
+(2) Secondly, the vibe training module spawn and monitor an coding agent to progressively
+read swarm training manuals, create swarm client node, download or mock training and test dataset, and establish reward function or llm-grader using OpenJudge.
+(3) Thirdly, the correctness of the training loop still needs to be verified in the real training cycle.
+At this stage, the vibe training module initialize the swarm server node(s) in the background,
+then attach the swarm client(s) to the training network, and start the training process.
+Whenever a failure is encountered and a patch is applied,
+AgentJet client node can choose between (i) restart itself and re-attach to the swarm (this cycle takes only seconds) or
+(ii) restart itself, but meanwhile also send a "force-restart" instruction the next time it attach to the swarm server,
+so as to reset everything (this cycle takes minutes).
+(4) Fourthly, the training process will be left running after all problems are resolved, waiting for human researcher to check the final training curve or present additional requirements.
 
-\item \textbf{Integrating Non-Python Agents.}
-AgentJet's architecture is not limited to Python agents. Any agent that can communicate over HTTP---including those implemented in other languages (TypeScript, Rust, Go) or deployed as external services---can participate in swarm training. The client simply forwards inference requests to the swarm server and collects responses, enabling organizations to train agents built on diverse technology stacks without rewriting them in Python.
-\end{itemize}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% here
 
-\paragraph{Hardware Accessibility.}
-The decoupled swarm architecture also democratizes hardware requirements. Because the swarm client runs independently of the server, practitioners can develop and test training clients on their laptops while the GPU-intensive model inference and gradient computation occur on remote servers. This separation allows researchers to iterate on agent logic locally using CPU-only machines, only connecting to GPU resources when ready for actual training runs.
 
-\paragraph{Workflow.}
-The vibe training workflow proceeds in three stages.
-First, the practitioner writes a natural language prompt describing the training task,
-including the agent's objective and environment, the base model, the hardware configuration,
-and additional constraints such as agent framework or multi-agent adversarial training modes.
-Second, the coding assistant generates a complete training project:
-dataset generation, agent execution, reward computation, and the swarm client training loop.
-The practitioner launches the swarm server, runs the generated code, and inspects results.
-If issues arise, the practitioner describes the problem to the assistant, which generates a fix.
-This iterative loop is enabled by hot-swap debugging:
-the client can be killed, modified, and restarted in seconds without interrupting the server.
-Third, once the code runs correctly, the practitioner monitors training curves and agent behavior,
-adjusting reward functions or agent prompts through natural language instructions as needed.
+AgentJet vibe training module does not start from zero,
+instead, AgentJet uses a group of swarm utilization skills to guide and manipute coding agents powered by community coding agents,
+such as OpenCode~\cite{opencode2025}, ClaudeCode, etc.
+The entire vibe training procedure can be completed on a CPU-only laptop with network connection to a remote swarm server.
 
-\paragraph{Case Study: Who is the Spy.}
+
+AgentJet's vibe training module enables four distinct pathways for constructing RL training pipelines.
+(1) First, researchers can create new RL tasks from scratch by describing a novel training task in natural language, specifying the environment dynamics, agent workflow, and reward criteria, and receiving a complete, runnable training client.
+This pathway is ideal for exploring new research directions and following the fail-fast philosophy to quickly identify directions that are not feasible.
+(2) Second, researchers can easily attach existing agents can for RL training even if these agents are hidden in blackbox (such as ClaudeCode), or designed as passive responder (such as OpenClaw).
+This makes it possible to RL-finetune production agents without rewriting their core logic.
+(3) Third, RL tasks originally developed in other frameworks (e.g., OpenAI Gym, Gymnasium, or custom research codebases) can be ported to swarm-compatible clients for cross algorithm comparison.
+(4) Fourth, rerouting \emph{non-Python agents} into AgentJet's framwork.
+Agents implemented in other languages (TypeScript, Rust, Go) or deployed as external services can participate in swarm training, enabling organizations to train agents built on diverse technology stacks without rewriting them in Python.
+
+
 To illustrate, we describe a case study in which a ``Who is the Spy'' multi-agent game trainer
 is built entirely through natural language prompting.
-The practitioner provides a single prompt specifying the game rules, the base model (Qwen2.5-7B-Instruct),
-the hardware budget (8~GPUs), a request to generate mock game data,
+The practitioner provides a single prompt (Box~\ref{box:spy_prompt} of Appendix~\ref{app:spy_prompt}) specifying the game rules, the base model, the hardware budget, a request to generate mock game data,
 and two training modes: cooperative (civilians share a trainable 7B model while spies use a fixed frontier model)
 and adversarial (both teams use separate trainable 7B models on two swarm servers).
-The coding assistant produces a mock dataset generator, a game engine, agent executors, and swarm client scripts.
-During initial training, the monitoring dashboard reveals bugs in dataset code and role assignment;
-the assistant corrects these within two iterations, after which training proceeds normally with improving reward curves.
+
+
+
+
 
 \subsection{Automated Research Pipelines}
 
-Beyond vibe training, AgentJet enables a more ambitious capability: fully automated, multi-day research campaigns in which an AI research agent autonomously plans experiments, allocates GPU resources, executes training runs, analyzes results, and iterates toward a research objective.
 
-\subsubsection{Motivation}
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\linewidth]{fig/fig_auto_research_architecture.jpg}}
+\caption{AgentJet Alpha Auto Research (A3R) pipeline.}
+\label{fig:auto_research_architecture}
+\end{figure}
 
-Empirical research in agentic reinforcement learning is inherently iterative. A typical investigation involves formulating hypotheses (e.g., ``does increasing LoRA rank improve multi-turn agent performance?''), designing controlled experiments to test them, executing training runs that may last hours or days, analyzing the resulting metrics, and using the findings to refine the next round of experiments. This cycle is labor-intensive not because any individual step is intellectually difficult, but because the mechanical overhead of configuring, launching, monitoring, and collecting results across many experiments creates a bottleneck that limits the pace of discovery.
+AgentJet vibe training module is specialized at the engineering of agent loop innovations and the establishment of task baselines. Nevertheless, this is not enough for in-depth reinforcement research.
+Many auto research projects emerging in the community are unable to satisfy the requirements of reinforcement learning research.
+(1) A RL experiment usually last 10+ hours if not days, which require the auto-research agent to manage long-running tasks efficiently.
+(2) Researchers often need to run multiple experiments in parallel for ablation studies, managing multiple servers or interacting with GPU cluster APIs, which require the auto-research agent to form hierarchical multi-agent structure and collabrate across different machines.
 
-AgentJet's swarm architecture is particularly amenable to automation because the experiment interface is standardized: each training run is fully specified by a YAML configuration file and a Python client script, results are written to structured Markdown files, and the training lifecycle is observable through well-defined status signals. This regularity allows an AI agent to operate the entire experimental loop programmatically.
+In AgentJet framework, we present AgentJet Alpha Auto Research (A3R) module to assist RL researchers to convert ideas into solid experimental results and fully utilize multiple GPU servers to explore more possibilities simutainously.
 
-\subsubsection{System Design}
-
-\begin{figure*}[htbp]
-\centering
-\begin{tikzpicture}[
-    >=Stealth,
-    node distance=0.6cm and 0.8cm,
-    agent/.style={rectangle, rounded corners=4pt, draw=black!70, fill=blue!8, minimum width=2.4cm, minimum height=0.9cm, font=\small, align=center, line width=0.6pt},
-    blueprint/.style={rectangle, rounded corners=2pt, draw=black!50, fill=orange!10, minimum width=1.8cm, minimum height=0.7cm, font=\scriptsize, align=center, line width=0.5pt},
-    gpu/.style={rectangle, rounded corners=4pt, draw=black!70, fill=green!8, minimum width=2.2cm, minimum height=0.9cm, font=\small, align=center, line width=0.6pt},
-    cloud/.style={rectangle, rounded corners=6pt, draw=gray!60, fill=gray!5, minimum width=2.8cm, minimum height=0.9cm, font=\small, align=center, line width=0.6pt, dashed},
-    result/.style={rectangle, rounded corners=2pt, draw=black!50, fill=yellow!10, minimum width=1.8cm, minimum height=0.7cm, font=\scriptsize, align=center, line width=0.5pt},
-    arr/.style={->, thick, color=black!60},
-    darr/.style={->, thick, color=black!60, dashed},
-]
-
-% Main Research Agent
-\node[agent, fill=blue!15, minimum width=3.2cm, minimum height=1.1cm] (main) {\textbf{Leader}\\\textbf{Agent} (CPU)};
-
-% Blueprints
-\node[blueprint] (bp1) [below left=1.0cm and 1.5cm of main] {Blueprint 1\\{\tiny Model=8B}};
-\node[blueprint] (bp2) [below=1.0cm of main] {Blueprint 2\\{\tiny Model=14B}};
-\node[blueprint] (bp3) [below right=1.0cm and 1.5cm of main] {Blueprint 3\\{\tiny Model=32B}};
-
-% PAI Cloud
-\node[cloud] (pai) [below=0.6cm of bp2] {GPU Cloud Platform};
-
-% GPU Machines with Secondary Agents
-\node[gpu] (gpu1) [below left=0.9cm and 1.5cm of pai] {GPU Node 1\\{\scriptsize Worker Agent}};
-\node[gpu] (gpu2) [below=0.9cm of pai] {GPU Node 2\\{\scriptsize Worker Agent}};
-\node[gpu] (gpu3) [below right=0.9cm and 1.5cm of pai] {GPU Node 3\\{\scriptsize Worker Agent}};
-
-% Results
-\node[result] (r1) [below=0.7cm of gpu1] {Results 1\\{\tiny pass@1, reward}};
-\node[result] (r2) [below=0.7cm of gpu2] {Results 2\\{\tiny pass@1, reward}};
-\node[result] (r3) [below=0.7cm of gpu3] {Results 3\\{\tiny pass@1, reward}};
-
-% Stage conclusion
-\node[agent, fill=purple!10, minimum width=3.0cm] (conclusion) [below=0.7cm of r2] {\textbf{Stage Conclusion}};
-
-% Arrows: main -> blueprints
-\draw[arr] (main.south) -- ++(0,-0.2) -| (bp1.north) node[midway, above, font=\tiny] {};
-\draw[arr] (main.south) -- (bp2.north);
-\draw[arr] (main.south) -- ++(0,-0.2) -| (bp3.north) node[midway, above, font=\tiny] {};
-
-% Label
-\node[font=\scriptsize\itshape, color=black!50] at ($(main.south)+(0,-0.45)$) {generate blueprints};
-
-% Arrows: blueprints -> PAI
-\draw[arr] (bp1.south) -- ++(0,-0.15) -| (pai.north west);
-\draw[arr] (bp2.south) -- (pai.north);
-\draw[arr] (bp3.south) -- ++(0,-0.15) -| (pai.north east);
-
-% Label
-\node[font=\scriptsize\itshape, color=black!50] at ($(pai.north)+(0,0.35)$) {dispatch to cluster};
-
-% Arrows: PAI -> GPUs
-\draw[arr] (pai.south) -- ++(0,-0.15) -| (gpu1.north);
-\draw[arr] (pai.south) -- (gpu2.north);
-\draw[arr] (pai.south) -- ++(0,-0.15) -| (gpu3.north);
-
-% Label
-\node[font=\scriptsize\itshape, color=black!50] at ($(pai.south)+(0,-0.35)$) {allocate \& launch};
-
-% Arrows: GPUs -> Results
-\draw[arr] (gpu1.south) -- (r1.north);
-\draw[arr] (gpu2.south) -- (r2.north);
-\draw[arr] (gpu3.south) -- (r3.north);
-
-% Arrows: Results -> Conclusion
-\draw[arr] (r1.south) -- ++(0,-0.15) -| (conclusion.north west);
-\draw[arr] (r2.south) -- (conclusion.north);
-\draw[arr] (r3.south) -- ++(0,-0.15) -| (conclusion.north east);
-
-% Label
-\node[font=\scriptsize\itshape, color=black!50] at ($(r2.south)+(0,-0.35)$) {collect \& analyze};
-
-% Feedback arrow: conclusion -> main
-\draw[darr, color=purple!50, thick] (conclusion.east) -- ++(1.8,0) |- (main.east) node[midway, right, font=\scriptsize\itshape, color=black!50, align=left] {iterate to\\next stage};
-
-\end{tikzpicture}
-\caption{Leader-worker agent hierarchy in the automated research pipeline. The leader agent generates experiment blueprints, dispatches them to a GPU cloud platform, and collects structured results from worker agents. Stage conclusions feed back into the next round of blueprint generation.}
-\label{fig:auto_research_hierarchy}
-\end{figure*}
 
 \begin{figure*}[htbp]
-\centering
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[
-    >=Stealth,
-    node distance=0.5cm,
-    stage/.style={rectangle, rounded corners=4pt, draw=black!70, fill=blue!8, minimum width=2.0cm, minimum height=1.4cm, font=\small, align=center, line width=0.6pt},
-    action/.style={rectangle, rounded corners=2pt, draw=black!40, fill=white, minimum width=1.6cm, minimum height=0.5cm, font=\tiny, align=center},
-    arr/.style={->, very thick, color=black!50},
-    looparr/.style={->, thick, color=purple!50, dashed},
-]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        >=Stealth,
+        node distance=0.5cm,
+        stage/.style={rectangle, rounded corners=4pt, draw=black!70, fill=blue!8, minimum width=2.0cm, minimum height=1.4cm, font=\small, align=center, line width=0.6pt},
+        action/.style={rectangle, rounded corners=2pt, draw=black!40, fill=white, minimum width=1.6cm, minimum height=0.5cm, font=\tiny, align=center},
+        arr/.style={->, very thick, color=black!50},
+        looparr/.style={->, thick, color=purple!50, dashed},
+    ]
 
-% Stages
-\node[stage, fill=blue!12] (s1) {
-    \textbf{Stage 1}\\
-    {\scriptsize Coarse-grained}\\
-    {\scriptsize Exploration}
-};
-\node[stage, fill=blue!12] (s2) [right=1.6cm of s1] {
-    \textbf{Stage 2}\\
-    {\scriptsize Fine-grained}\\
-    {\scriptsize Refinement}
-};
-\node[stage, fill=blue!12] (s3) [right=1.6cm of s2] {
-    \textbf{Stage 3}\\
-    {\scriptsize Architecture}\\
-    {\scriptsize Variation}
-};
-\node[font=\Large, color=black!40] (dots) [right=1.0cm of s3] {$\cdots$};
-\node[stage, fill=green!12] (sf) [right=1.0cm of dots] {
-    \textbf{Stage $K$}\\
-    {\scriptsize Final}\\
-    {\scriptsize Validation}
-};
+    % Stages
+    \node[stage, fill=blue!12] (s1) {
+        \textbf{Stage 1}\\
+        {\scriptsize Coarse-grained}\\
+        {\scriptsize Exploration}
+    };
+    \node[stage, fill=blue!12] (s2) [right=1.6cm of s1] {
+        \textbf{Stage 2}\\
+        {\scriptsize Fine-grained}\\
+        {\scriptsize Refinement}
+    };
+    \node[stage, fill=blue!12] (s3) [right=1.6cm of s2] {
+        \textbf{Stage 3}\\
+        {\scriptsize Architecture}\\
+        {\scriptsize Variation}
+    };
+    \node[font=\Large, color=black!40] (dots) [right=1.0cm of s3] {$\cdots$};
+    \node[stage, fill=green!12] (sf) [right=1.0cm of dots] {
+        \textbf{Stage $K$}\\
+        {\scriptsize Final}\\
+        {\scriptsize Validation}
+    };
 
-% Final conclusion
-\node[rectangle, rounded corners=4pt, draw=black!70, fill=yellow!15, minimum width=2.2cm, minimum height=0.8cm, font=\small, align=center, line width=0.6pt] (final) [right=1.2cm of sf] {\textbf{Research}\\[-1pt]\textbf{Report}};
+    % Final conclusion
+    \node[rectangle, rounded corners=4pt, draw=black!70, fill=yellow!15, minimum width=2.2cm, minimum height=0.8cm, font=\small, align=center, line width=0.6pt] (final) [right=1.2cm of sf] {\textbf{Research}\\[-1pt]\textbf{Report}};
 
-% Arrows between stages
-\draw[arr] (s1) -- (s2) node[midway, above, font=\tiny\itshape, color=black!50] {findings};
-\draw[arr] (s2) -- (s3) node[midway, above, font=\tiny\itshape, color=black!50] {findings};
-\draw[arr] (s3) -- (dots);
-\draw[arr] (dots) -- (sf);
-\draw[arr] (sf) -- (final);
+    % Arrows between stages
+    \draw[arr] (s1) -- (s2) node[midway, above, font=\tiny\itshape, color=black!50] {findings};
+    \draw[arr] (s2) -- (s3) node[midway, above, font=\tiny\itshape, color=black!50] {findings};
+    \draw[arr] (s3) -- (dots);
+    \draw[arr] (dots) -- (sf);
+    \draw[arr] (sf) -- (final);
 
-% Sub-steps below each stage
-\foreach \s/\sname in {s1,s2,s3,sf} {
-    \node[action, fill=orange!8] (bp\sname) [below=0.5cm of \s] {\scriptsize Blueprints};
-    \node[action, fill=green!8] (ex\sname) [below=0.15cm of bp\sname] {\scriptsize Execute};
-    \node[action, fill=yellow!8] (an\sname) [below=0.15cm of ex\sname] {\scriptsize Analyze};
-    \draw[->, thin, color=black!30] (\s.south) -- (bp\sname.north);
-    \draw[->, thin, color=black!30] (bp\sname.south) -- (ex\sname.north);
-    \draw[->, thin, color=black!30] (ex\sname.south) -- (an\sname.north);
-}
+    % Sub-steps below each stage
+    \foreach \s/\sname in {s1,s2,s3,sf} {
+        \node[action, fill=orange!8] (bp\sname) [below=0.5cm of \s] {\scriptsize Blueprints};
+        \node[action, fill=green!8] (ex\sname) [below=0.15cm of bp\sname] {\scriptsize Execute};
+        \node[action, fill=yellow!8] (an\sname) [below=0.15cm of ex\sname] {\scriptsize Analyze};
+        \draw[->, thin, color=black!30] (\s.south) -- (bp\sname.north);
+        \draw[->, thin, color=black!30] (bp\sname.south) -- (ex\sname.north);
+        \draw[->, thin, color=black!30] (ex\sname.south) -- (an\sname.north);
+    }
 
-% Brace under stages
-\draw[decorate, decoration={brace, amplitude=6pt, mirror}, thick, color=black!40]
-    (ans1.south west) ++(0,-0.15) -- (ansf.south east |- ans1.south west) ++(0,-0.15)
-    node[midway, below=8pt, font=\scriptsize, color=black!50, align=center] {Adaptive multi-stage exploration (typically 2--5 stages over several days)};
+    % Brace under stages
+    \draw[decorate, decoration={brace, amplitude=6pt, mirror}, thick, color=black!40]
+        (ans1.south west) ++(0,-0.15) -- (ansf.south east |- ans1.south west) ++(0,-0.15)
+        node[midway, below=8pt, font=\scriptsize, color=black!50, align=center] {Adaptive multi-stage exploration (typically 2--5 stages over several days)};
 
-\end{tikzpicture}%
-}
-\caption{Multi-stage research loop. Each stage consists of blueprint generation, parallel experiment execution on GPU clusters, and result analysis. Findings from each stage inform the design of the next, enabling adaptive convergence toward the research objective.}
-\label{fig:auto_research_loop}
+    \end{tikzpicture}%
+    }
+    \caption{Multi-stage research loop. Each stage consists of blueprint generation, parallel experiment execution on GPU clusters, and result analysis. Findings from each stage inform the design of the next, enabling adaptive convergence toward the research objective.}
+    \label{fig:auto_research_loop}
 \end{figure*}
 
-The automated research system is organized around a two-level \emph{leader-worker} agent hierarchy operating over a multi-stage experimental plan (Figures~\ref{fig:auto_research_hierarchy} and~\ref{fig:auto_research_loop}).
 
-\paragraph{Leader Agent.}
-The leader agent is a long-running LLM-based agent that maintains the research state across the entire campaign. It is responsible for: (1)~parsing the research objective and decomposing it into stages, (2)~generating experiment blueprints for each stage, (3)~dispatching blueprints to a GPU cluster, (4)~monitoring experiment progress, (5)~analyzing results and drawing stage-level conclusions, and (6)~designing the next stage of experiments based on accumulated findings. Crucially, the leader agent does not merely execute a predefined grid search; it formulates \emph{decision trees} before experiments begin, specifying which conclusion follows from each possible outcome pattern, and uses these pre-registered decision rules to determine whether further experimentation is warranted. The leader persists all state (stage progress, blueprint status, collected results) in a structured progress file, enabling resumption after interruptions.
+In general, A3R module employs two types of agents to work collaboratively.
+(1) \textbf{Leader} agent, an agent that plays the role of the chief scientist who makes hypothesis, designs experiments, dispatch work, collect results, and then draw conclusions or design the next stage of experiments. There is no hardware requirement for the leader agent.
+(2) \textbf{Worker} agent, an agent that runs specific experiment according to leader's requirements. The worker agents must run on GPU servers.
 
-\paragraph{Worker Agents.}
-Each experiment blueprint is executed by a separate \emph{worker agent} running on an allocated GPU machine. The worker agent receives a blueprint specifying the experiment purpose, codebase path, configuration file, launch command, result directory, and time budget. It is responsible for: setting up the runtime environment, launching the training process, monitoring training progress with exponential-backoff polling (intervals of 30~s, 1~min, 2~min, \ldots, up to 16~min), diagnosing and attempting to fix runtime errors (e.g., out-of-memory failures, GPU resource conflicts, configuration issues), and writing structured results upon completion. The worker agent signals completion by creating a flag file in the result directory, which the leader agent polls.
-
-\paragraph{GPU Resource Allocation.}
-The system supports multiple compute backends through a unified dispatch interface. A cloud backend (e.g., Alibaba PAI DLC) dynamically allocates GPU nodes by cloning pre-configured job templates with experiment-specific parameters. An SSH backend directly connects to user-provisioned servers and manages experiments within \texttt{tmux} sessions. In both cases, the leader agent runs on a CPU-only machine while orchestrating arbitrarily many GPU-intensive experiments in parallel. Switching between backends requires only a single command-line flag (\texttt{--runner}), with no changes to the research workflow.
-
-\subsubsection{Experiment Blueprint}
-
-The experiment blueprint is the central communication artifact between the leader and worker agents. Each blueprint is a structured Markdown document containing seven standardized sections:
+A3R has capability to run parallel long-running experiments across multiple distributed servers. Depending on the choice of the user,
+A3R can either use cloud server cluster APIs or regular SSH to reach to GPU servers and dispatch experiments. To coordinate the distributed experiments on multiple devices, A3R depends on \textbf{experiment blueprints} as the primary media for communication between the leader and worker agents.
+Each experiment blueprint is a document containing the following sections:
 
 \begin{enumerate}
-    \item \textbf{Purpose.} A natural language description of the experiment's objective, hypothesis, and controlled variables. This includes \emph{pre-experiment expectations}---explicit predictions of the anticipated outcome---enabling post-hoc assessment of whether results are surprising or confirmatory.
-    \item \textbf{Codebase Path.} The absolute path to the experiment code on the shared filesystem.
-    \item \textbf{Virtual Environment.} The Python executable path for the experiment's dependencies.
-    \item \textbf{Configuration Path.} The path to the YAML configuration file specifying model, dataset, training algorithm, and all hyperparameters.
-    \item \textbf{Launch Command.} The shell command to start training, including any required environment variable exports.
-    \item \textbf{Result Directory.} The path where the worker agent writes structured results (validation metrics, training curves, and a completion flag).
-    \item \textbf{Time Budget.} The maximum allowed runtime, after which the experiment is terminated and partial results are collected.
+    \item \textbf{Purpose.} The experiment's objective, hypothesis, and controlled variables.
+    \item \textbf{Codebase.} The absolute path to the experiment code.
+    \item \textbf{Virtual Environment.} The primary python virtual environment path.
+    \item \textbf{Configuration.} The path to the configuration file (usually YAML) specifying model, dataset, training algorithm, and all hyperparameters.
+    \item \textbf{Command.} The shell command to prepare and start training. Only for reference (for reference only, as the worker agent may need to modify it according to runtime conditions).
+    \item \textbf{Result Directory.} The path where the worker agent should write current results when the experiment is finished or failed in a unrecoverable way.
+    \item \textbf{Time Budget.} The maximum allowed runtime, after which the experiment is terminated by force.
+    \item \textbf{Additional Notes.} Any additional information relevant to the experiment, such as environment preparation steps, key configuration references, and pre-experiment predictions.
 \end{enumerate}
 
-An optional \emph{additional notes} section provides environment preparation steps (e.g., dataset downloads, service initialization), key configuration references, and the aforementioned pre-experiment predictions. This standardized format ensures that blueprints are both human-auditable and machine-parseable, and that any experiment is fully reproducible from its blueprint alone.
-
-\subsubsection{Multi-Stage Adaptive Research Loop}
-
-A research campaign proceeds through up to $K$ stages (typically $K \in [2, 5]$), each consisting of the following steps:
-
-\paragraph{Step 1: Blueprint Generation.}
-The leader agent analyzes the current research state, including findings from all previous stages, and generates a batch of experiment blueprints for the current stage. Each blueprint tests a specific hypothesis through a controlled variation (e.g., changing the model size, LoRA rank, learning rate, or interaction budget while holding other variables constant). Importantly, the leader agent also constructs a \emph{decision tree} that maps possible outcome patterns to conclusions and next-step actions \emph{before} any experiments are executed. For example, in a hyperparameter search over values $\{a, b, c\}$, the leader may pre-specify:
-
-\begin{itemize}
-    \item If $a \approx b \approx c$: the parameter is insensitive; recommend the cheapest option and terminate.
-    \item If $a \ll b \approx c$: diminishing returns above $b$; refine search in $[a, b]$.
-    \item If $a \approx b \ll c$: benefit has not saturated; expand the search range.
-    \item If performance increases linearly: the search space is insufficient; extend.
-\end{itemize}
-
-This pre-registration of decision rules mitigates post-hoc rationalization of results and enables the research loop to proceed autonomously without human intervention at stage boundaries.
-
-\paragraph{Step 2: Experiment Dispatch and Parallel Execution.}
-The leader agent submits each blueprint to the GPU cluster. Depending on cluster capacity, experiments run in parallel across multiple nodes. Each submission provisions a GPU machine, deploys the worker agent, and begins training. The system maximizes cluster utilization by dispatching all blueprints in a stage simultaneously.
-
-\paragraph{Step 3: Monitoring and Collection.}
-The leader agent polls each experiment's result directory at regular intervals (default: every 10~minutes), checking for the completion flag. When an experiment finishes, the agent reads the structured result files, which contain validation metrics recorded at regular intervals throughout training:
-
-\begin{itemize}
-    \item \textbf{Pass@$k$}: The fraction of evaluation tasks solved within the first $k$ attempts, for $k \in \{1, 2, 4, 8\}$.
-    \item \textbf{Mean reward and standard deviation}: Aggregate reward statistics across all evaluation tasks.
-    \item \textbf{Training dynamics}: Loss values, learning rate schedules, and gradient statistics over training steps.
-\end{itemize}
-
-\paragraph{Step 4: Stage Conclusion.}
-Once all experiments in a stage complete, the leader agent synthesizes the results into a stage conclusion document. This includes comparative analysis across blueprints, identification of the best-performing configuration, key observations and trends, and assessment against the pre-registered decision tree to determine whether findings are conclusive. If the pre-specified termination criteria are met (e.g., performance differences fall within a predetermined threshold), the leader terminates the campaign without proceeding to further stages.
-
-\paragraph{Step 5: Iteration or Termination.}
-If findings are inconclusive, the leader agent uses the stage conclusion to design the next batch of blueprints, narrowing the search space based on empirical evidence. After the final stage (or upon early termination), the leader produces a comprehensive research report including comparative tables, training curves, and an assessment of limitations.
-
-\subsubsection{Robustness and Error Recovery}
-
-Long-running automated research campaigns inevitably encounter failures. The system addresses these at multiple levels through a defense-in-depth strategy:
-
-\paragraph{Daemon-based Agent Recovery.}
-Each agent (both leader and worker) is supervised by a daemon process that monitors the agent's liveness. When the agent terminates for any reason---LLM API timeouts, network interruptions, context length exhaustion---the daemon automatically restores the agent's conversation state and resumes execution from the last recorded checkpoint. This mechanism uses process group management for clean lifecycle control: the daemon tracks process group IDs, performs graceful shutdown via \texttt{SIGTERM} before escalating to \texttt{SIGKILL}, and detects zombie processes to avoid false liveness signals.
-
-\paragraph{LLM API Resilience.}
-Because the leader agent may run continuously for days, transient LLM API outages (rate limiting, maintenance windows, service interruptions) are expected rather than exceptional. When an API call fails, the daemon allows the agent to exit gracefully and retries at one-minute intervals until the service recovers. This patience-based strategy avoids aggressive retry storms while ensuring that multi-hour API outages (e.g., overnight maintenance) do not terminate the research campaign.
-
-\paragraph{Worker-level Error Handling.}
-When a worker agent detects a runtime error during training, it analyzes the error message and attempts automated remediation: adjusting batch size for out-of-memory errors, restarting Ray clusters for GPU resource conflicts, and modifying configurations for compatibility issues. The troubleshooting process is logged in the experiment log for the leader agent to review. If the error is unrecoverable, the worker writes partial results and sets the completion flag to prevent indefinite blocking.
-
-\paragraph{Timeout Enforcement.}
-Each blueprint specifies a time budget. If an experiment exceeds this limit, the worker agent terminates training, collects whatever results are available, and signals completion. This ensures that a single stalled experiment cannot block an entire research campaign.
+This standardized format ensures that blueprints are both human-auditable and machine-parseable, and that any experiment is fully reproducible from its blueprint alone.
 
 
-\subsubsection{Case Studies}
-\label{sec:auto_research_case_studies}
+\begin{algorithm}[htbp]
+\caption{AgentJet Alpha Auto Research (A3R) Pipeline}
+\label{alg:a3r_pipeline}
+\begin{algorithmic}[1]
+\REQUIRE Research topic in natural language
+\STATE The A3R module takes the research topic as input.
+\STATE A leader agent is created to orchestrate the entire research project.
+\STATE The leader agent decomposes the research topic and sketches a multi-stage experimental plan. At each stage, the leader agent plans a set of experiments to be carried out. For each experiment, the leader agent generates a detailed specification document, which we refer to as an \textbf{experiment blueprint}, containing key information such as the experiment purpose, codebase path, time budget, GPU requirements, and the recommended command line to start the experiment. Once the blueprints are generated, the leader agent uses server cluster APIs or regular SSH to deliver them to the participating GPU servers and initializes a number of \textbf{worker} agents on these servers equal to the number of blueprints.
+\STATE On each distributed server, the \textbf{worker} agent conducts the experiment according to the blueprint assigned to it. Depending on the sophistication of the experiment, the worker agent may need to complete preparation jobs such as setting up the workspace, installing dependencies, and preparing datasets.
+\STATE Once preparation is finished, the worker agent launches the training process and continuously monitors its progress. It diagnoses and attempts to recover from runtime errors (e.g., out-of-memory failures, GPU resource conflicts, dependency mismatches), enforces the blueprint's time budget, and writes structured intermediate results (validation metrics, training curves, and logs) to a shared result directory.
+\STATE Meanwhile, the leader agent polls the result directories of all dispatched experiments at regular intervals. As each experiment finishes, the leader ingests the structured results and accumulates them into the current stage's findings, while still-running experiments continue without interruption.
+\STATE Once all experiments in a stage complete, the leader agent synthesizes their results into a stage conclusion document, compares the observed outcome against the pre-registered contingency plan, and then decides whether the findings are conclusive enough to end the research project or whether further experimentation is warranted (in which case the loop returns to step~3).
+\STATE In the final phase, the leader agent writes either a short experiment report or a full academic paper according to the user's requirement, using the core experimental discoveries to populate comprehensive tables and figures. The leader agent then pauses, waiting for the human researcher to provide further instructions.
+\end{algorithmic}
+\end{algorithm}
 
-We present results from six research topics conducted entirely by the automated research pipeline without human intervention during execution. All experiments were orchestrated by a leader agent driven by a cost-effective LLM, demonstrating that automated research does not require frontier-class models.
 
-\subsubsection{Case Study 1: AppWorld Interaction Budget}
 
-\paragraph{Research Objective.}
-Determine the optimal \texttt{max\_steps} parameter (the maximum number of interaction turns between the agent and the AppWorld environment per task) that balances task completion rate against training efficiency for Qwen2.5-14B-Instruct.
 
-\paragraph{Autonomous Experimental Design.}
-Given only a one-paragraph problem description, the leader agent autonomously: (1)~defined an operationalized evaluation criterion (select the minimum step budget at which task pass rate reaches $\geq$90\% of the maximum observed value, or when the performance gap is within 5\%, prefer the smaller budget); (2)~designed a two-stage progressive search (coarse exploration followed by fine-grained refinement); and (3)~constructed a decision tree mapping four possible outcome patterns to specific conclusions and next actions.
+\subsubsection{Advantages of A3R}
 
-The leader selected three test points---$\texttt{max\_steps} \in \{5, 15, 25\}$---representing a lower bound, a midpoint, and a baseline. This choice is notably efficient: three points suffice to distinguish among the four pre-registered outcome patterns (insensitivity, early saturation, late saturation, and linear growth).
+A3R inherits much of its reliability from AgentJet's existing swarm infrastructure, and a few additional design choices proved decisive in the case studies above.
 
-\paragraph{Results.}
-Three experiments ran in parallel on 8-GPU nodes, completing in 3.5--8.3 hours per configuration. Table~\ref{tab:appworld_step} summarizes the key findings.
+
+\textbf{Parallel Experimentation.}
+Most existing auto-research systems are designed around a single workstation and stall as soon as an experiment claims the local GPUs. A3R is built on top of AgentJet's swarm dispatch path: the leader agent ships experiment blueprints to as many GPU servers as the cluster offers, through either cloud cluster APIs or plain SSH.
+
+
+\textbf{Effective Experiment Supervision.}
+In general, agents without dedicated instructions tend to redirect terminal output to a file and poll it at fixed intervals when monitoring long-running experiments. However, this approach is ineffective for timely crash detection, potentially leading to wasted time and resources. A3R addresses this limitation by providing well-defined, empirically validated skills for leveraging tmux (a widely adopted terminal multiplexer on Linux). Consequently, when a worker agent is idle between observation intervals, unexpected crashes can immediately wake it for diagnosis and recovery, rather than waiting until the next scheduled check, thereby significantly accelerating the research process.
+
+
+\textbf{Cost Efficiency.}
+Non-open-source models are too expensive to be used as researcher agents in long-running experiments, limiting the scalability and accessibility of automated research.
+A3R address this problem by reducing the difficulty of points where agents have higher probability to make mistakes. For example, A3R module (1) provides a simpler CLI for remote server manipulation, (2) automatically guides agents back on track when they accidentally get stuck due to network or permission errors.
+
+Benefiting from these guardrails, each shell step the agent issues is less likely to derail the run, so the per-decision capability bar drops and smaller open-weight models become viable. In practice, A3R can be driven by MiniMax-M2.7 to power both leader and worker agents, which makes A3R both low-cost and free of frontier-API dependencies.
+
+
+
+
+\subsubsection{Research Case Studies}
+
+To illustrate how the A3R pipeline transforms a one-paragraph natural-language brief into a fully-fledged ablation study, we walk through a representative case in which the leader agent was asked to investigate the KL-loss design space of GRPO on GSM8K. The researcher's original input contains only the names of two configuration knobs (\texttt{kl\_loss\_coef} and \texttt{kl\_loss\_type}) and a one-sentence goal; everything that follows --- stage decomposition, blueprint authoring, parallel dispatch, crash recovery, and final synthesis --- was performed autonomously over roughly 16 GPU-hours and two calendar days. Table~\ref{tab:case_kl_study} reproduces, in chronological order, every artefact the leader and worker agents produced.
 
 \begin{table}[htbp]
 \centering
-\caption{AppWorld interaction budget study. Pass@1 denotes the average task pass rate; efficiency is defined as the performance gain per hour of training time.}
-\label{tab:appworld_step}
-\begin{tabular}{lccccc}
+\caption{Chronological trace of the \texttt{ajet\_kl\_study} case study. Each row is a self-contained artefact emitted by either the leader agent (planning, synthesis) or worker agents (execution).}
+\label{tab:case_kl_study}
+\renewcommand{\arraystretch}{1.15}
+\footnotesize
+\begin{tabular}{@{}p{2.2cm} p{10.9cm}@{}}
 \toprule
-\textbf{max\_steps} & \textbf{Init Pass@1} & \textbf{Final Pass@1} & \textbf{Pass@4} & \textbf{Time (h)} & \textbf{Eff. (\%/h)} \\
+\textbf{Phase} & \textbf{Content} \\
 \midrule
-5  & 0.00\% & 0.00\%  & 0.00\%  & 3.5 & 0.00 \\
-15 & 16.67\% & \textbf{33.33\%} & \textbf{49.12\%} & 5.8 & \textbf{2.87} \\
-25 & 20.18\% & 32.89\% & 47.37\% & 8.3 & 1.53 \\
+Researcher input & \emph{``Study the effect of different KL loss coefficients and KL loss types on training effectiveness.''} Background hints: \texttt{kl\_loss\_coef} default $0.001$; \texttt{kl\_loss\_type} supports \texttt{kl} (k1), \texttt{abs}, \texttt{mse} (k2), \texttt{low\_var\_kl} (k3), with optional ``+'' straight-through variant. Fixed budget: Qwen2.5-7B-Instruct, GSM8K, LoRA rank/alpha=16/16, 2 GPUs, $\le$4\,h per run. \\
+\midrule
+Leader plan & Two-stage adaptive design: Stage~1 sweeps \emph{loss type} at $\text{coef}=0.002$; Stage~2 sweeps \emph{coefficient} on the Stage~1 winner. Stage~2 contingency table pre-registers four outcome patterns (under/over-regularization, monotonic, U-shaped). \\
+\midrule
+Stage~1 blueprints & Four experiment blueprints emitted: \texttt{blueprint\_1}=\texttt{kl}, \texttt{blueprint\_2}=\texttt{abs}, \texttt{blueprint\_3}=\texttt{mse}, \texttt{blueprint\_4}=\texttt{low\_var\_kl}. Each fixes coef=$0.002$, \texttt{test\_freq}=10, \texttt{val\_before\_train}=True. \\
+\midrule
+Stage~1 execution & Dispatched 2026-04-10 to 4 worker agents on shared GPUs. \texttt{kl} finished 21:21, \texttt{abs} finished 22:01; \texttt{mse} and \texttt{low\_var\_kl} hit the 4\,h wall-clock at 22:43 and were force-terminated by their workers per blueprint policy. All four produced step-40 checkpoints. \\
+\midrule
+Stage~1 results &
+{\scriptsize
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+KL type & init p@1 & p@1@40 & init p@4 & p@4@40 & p@1/p@4@50 \\
+\midrule
+\texttt{kl}        & 0.1236 & 0.1355 & 0.2039 & 0.2161 & 0.1414 / 0.2146 \\
+\textbf{\texttt{abs}}& 0.1194 & \textbf{0.1422} & 0.1911 & \textbf{0.2183} & --- \\
+\texttt{mse}       & 0.1247 & 0.1325 & 0.1926 & 0.2002 & --- \\
+\texttt{low\_var\_kl}& 0.1202 & 0.1361 & 0.1850 & 0.2130 & --- \\
+\bottomrule
+\end{tabular}}\newline
+Trajectory note: \texttt{kl} rises monotonically; \texttt{abs} dips to p@4=$0.192$ at step~30 before rebounding to its step-40 peak; \texttt{low\_var\_kl} oscillates; \texttt{mse} flatlines. \\
+\midrule
+Stage~1 finding & Two viable candidates emerge: \texttt{abs} reaches the highest single-point pass@1/pass@4 at step~40, while \texttt{kl} rises monotonically and matches \texttt{abs} by step~50. \texttt{mse} consistently trails and is dropped; \texttt{low\_var\_kl} oscillates. The leader promotes \texttt{abs} into Stage~2 on the strength of its peak value, but flags \texttt{kl} as a stability fallback should the abs coefficient sweep prove fragile. The ``+'' straight-through variants are skipped due to time budget. \\
+\midrule
+Stage~2 plan and blueprints & Holding \texttt{kl\_loss\_type=abs}, sweep \texttt{kl\_loss\_coef} $\in \{10^{-4}, 10^{-3}, 10^{-2}, 10^{-1}\}$ to bracket the default $0.002$ on both sides. Four blueprints emitted with CUDA visibility tags for parallel placement on GPU pairs (0,1) and (6,7). \\
+\midrule
+Stage~2 execution & Three crash-recover cycles handled autonomously: (i) initial dispatch on 04-10 23:30 failed on GPU contention (workers re-queued), (ii) on 04-11 00:45 a runaway run with $>$533\,h ETA was killed and re-dispatched on GPU pair (2,3), (iii) Ray cluster crashed 04-11 04:42 and was restarted by the worker. \texttt{coef}=$10^{-3}$ never recovered (cluster fault) and is reported as \emph{failed}; the other three completed by 04-11 08:53. \\
+\midrule
+Stage~2 results &
+{\scriptsize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+coef & init p@1 & final p@1 & init p@4 & final p@4 \\
+\midrule
+\textbf{$10^{-4}$} & 0.1211 & \textbf{0.1467} & 0.1926 & \textbf{0.2290} \\
+$10^{-2}$ & 0.1315 & 0.1365 & 0.2085 & 0.2176 \\
+$10^{-1}$ & 0.1281 & 0.1331 & 0.1986 & 0.2062 \\
+\bottomrule
+\end{tabular}}\newline
+Critical step-10 observation: large coef causes immediate degradation (coef=$0.1$ drops pass@4 from $0.1986\!\to\!0.1842$). \\
+\midrule
+Stage~2 finding & The smallest coefficient wins outright; the curve is monotonic, matching the pre-registered ``over-regularization'' branch. The leader closes the loop and skips a third stage. \\
+\midrule
+Final recommendation & \emph{Use \texttt{kl\_loss\_type=abs} with \texttt{kl\_loss\_coef}=$10^{-4}$.} Versus the original \texttt{low\_var\_kl}+0.002 baseline, this configuration improves pass@4 by $+0.0160$ ($0.2130\!\to\!0.2290$) and pass@1 by $+0.0106$. Caveat: the coef=$10^{-3}$ point is missing due to a cluster failure; the leader notes its likely value lies between $10^{-4}$ and $10^{-2}$ and flags it for future re-runs. \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The leader agent identified the outcome pattern as ``$5 \ll 15 \approx 25$'' (diminishing returns), matching one of its pre-registered branches. The configuration $\texttt{max\_steps}{=}5$ is entirely insufficient: the agent cannot complete any AppWorld task within five interaction turns, and training for 50 steps yields no improvement. In contrast, $\texttt{max\_steps}{=}15$ and $\texttt{max\_steps}{=}25$ converge to nearly identical final performance (33.33\% vs.\ 32.89\% Pass@1, 0.667 vs.\ 0.669 mean reward), but $\texttt{max\_steps}{=}15$ achieves this result approximately 30\% faster per training step, yielding an efficiency score 1.87$\times$ that of $\texttt{max\_steps}{=}25$. Based on the pre-registered decision rule, the leader agent correctly concluded that Stage~2 refinement was unnecessary and recommended $\texttt{max\_steps}{=}15$ as the optimal configuration.
+The case study highlights three properties of A3R that are absent from single-shot prompting: (i)~Stage~2 is \emph{conditional} on Stage~1, with the leader choosing both the surviving knob and the sweep range from observed data rather than a fixed grid; (ii)~workers absorb three independent infrastructure faults (GPU contention, runaway ETA, Ray crash) without leader intervention, so the human researcher receives only the final report; and (iii)~the missing coef=$10^{-3}$ data point is reported honestly with its failure cause, rather than silently dropped --- a property we have found important for trustworthy automated science.
 
-\subsubsection{Case Study 2: LoRA Rank and Alpha for Mathematical Reasoning}
 
-\paragraph{Research Objective.}
-Investigate the effect of LoRA rank and the $\alpha/\text{rank}$ ratio on reinforcement learning performance for mathematical reasoning (GSM8K, 1,319 problems) with Qwen2.5-7B-Instruct on 4~GPUs.
 
-\paragraph{Two-Phase Adaptive Design.}
-The leader agent decomposed this into two sequential phases:
+% \subsubsection{Case Studies}
+% \label{sec:auto_research_case_studies}
 
-\emph{Phase~1: $\alpha$/rank ratio.} Fixing $\text{rank}=32$, three experiments tested $\alpha \in \{16, 32, 64\}$ (ratios of 0.5, 1.0, and 2.0). Results showed a monotonic relationship: Pass@1 at step~20 increased from 78.9\% ($\alpha{=}16$) to 85.9\% ($\alpha{=}32$) to 87.5\% ($\alpha{=}64$).
+% We present results from six research topics conducted entirely by the automated research pipeline without human intervention during execution. All experiments were orchestrated by a leader agent driven by a cost-effective LLM, demonstrating that automated research does not require frontier-class models.
 
-\emph{Phase~2: Rank magnitude.} Locking the optimal ratio at 2.0, three experiments tested $\text{rank} \in \{8, 32, 128\}$ with $\alpha \in \{16, 64, 256\}$ respectively. Results revealed classic diminishing returns: from rank~8 to rank~32, Pass@1 increased by 15.1 percentage points (74.5\% $\to$ 89.6\%); from rank~32 to rank~128, it increased by only 1.3 points (89.6\% $\to$ 90.9\%), despite a $4\times$ increase in trainable parameters.
+% \subsubsection{Case Study 1: AppWorld Interaction Budget}
 
-\paragraph{Conclusion.}
-The leader agent recommended $\text{rank}{=}32, \alpha{=}64$ as the Pareto-optimal configuration, noting that the marginal gain from rank~128 does not justify the additional parameter overhead.
+% \paragraph{Research Objective.}
+% Determine the optimal \texttt{max\_steps} parameter (the maximum number of interaction turns between the agent and the AppWorld environment per task) that balances task completion rate against training efficiency for Qwen2.5-14B-Instruct.
 
-\subsubsection{Case Study 3: Model Scale Comparison on GSM8K}
+% \paragraph{Autonomous Experimental Design.}
+% Given only a one-paragraph problem description, the leader agent autonomously: (1)~defined an operationalized evaluation criterion (select the minimum step budget at which task pass rate reaches $\geq$90\% of the maximum observed value, or when the performance gap is within 5\%, prefer the smaller budget); (2)~designed a two-stage progressive search (coarse exploration followed by fine-grained refinement); and (3)~constructed a contingency plan mapping four possible outcome patterns to specific conclusions and next actions.
 
-The leader agent conducted a systematic comparison of Qwen3-8B, Qwen3-14B, and Qwen3-32B on GSM8K (8~GPUs per model, 12-hour budget). Table~\ref{tab:gsm8k_scale} presents the results.
+% The leader selected three test points, $\texttt{max\_steps} \in \{5, 15, 25\}$, representing a lower bound, a midpoint, and a baseline. This choice is notably efficient: three points suffice to distinguish among the four pre-registered outcome patterns (insensitivity, early saturation, late saturation, and linear growth).
 
-\begin{table}[htbp]
-\centering
-\caption{Model scale comparison on GSM8K. All models trained with identical hyperparameters.}
-\label{tab:gsm8k_scale}
-\begin{tabular}{lcccc}
-\toprule
-\textbf{Model} & \textbf{Init Pass@1} & \textbf{Final Pass@1} & \textbf{Pass@4} & \textbf{Gain} \\
-\midrule
-Qwen3-8B  & 58.83\% & 93.76\% & 95.07\% & +34.93\% \\
-Qwen3-14B & 74.22\% & \textbf{94.67\%} & \textbf{95.45\%} & +20.45\% \\
-Qwen3-32B & 65.52\% & 92.87\% & 94.69\% & +27.35\% \\
-\bottomrule
-\end{tabular}
-\end{table}
+% \paragraph{Results.}
+% Three experiments ran in parallel on 8-GPU nodes, completing in 3.5--8.3 hours per configuration. Table~\ref{tab:appworld_step} summarizes the key findings.
 
-Three observations merit discussion. First, Qwen3-14B achieved the highest final accuracy (94.67\%), surpassing the larger Qwen3-32B (92.87\%), demonstrating that larger model scale does not guarantee superior post-RL performance. Second, Qwen3-8B exhibited the largest absolute improvement (+34.93\%), suggesting that smaller models have greater optimization headroom under RL training. Third, all models converge to a narrow band of Pass@4 (94.7--95.5\%), indicating that the task difficulty ceiling---rather than model capacity---becomes the binding constraint at convergence.
+% \begin{table}[htbp]
+% \centering
+% \caption{AppWorld interaction budget study. Pass@1 denotes the average task pass rate; efficiency is defined as the performance gain per hour of training time.}
+% \label{tab:appworld_step}
+% \begin{tabular}{lccccc}
+% \toprule
+% \textbf{max\_steps} & \textbf{Init Pass@1} & \textbf{Final Pass@1} & \textbf{Pass@4} & \textbf{Time (h)} & \textbf{Eff. (\%/h)} \\
+% \midrule
+% 5  & 0.00\% & 0.00\%  & 0.00\%  & 3.5 & 0.00 \\
+% 15 & 16.67\% & \textbf{33.33\%} & \textbf{49.12\%} & 5.8 & \textbf{2.87} \\
+% 25 & 20.18\% & 32.89\% & 47.37\% & 8.3 & 1.53 \\
+% \bottomrule
+% \end{tabular}
+% \end{table}
 
-\subsubsection{Case Study 4: Model Scale Comparison on Countdown}
+% The leader agent identified the outcome pattern as ``$5 \ll 15 \approx 25$'' (diminishing returns), matching one of its pre-registered branches. The configuration $\texttt{max\_steps}{=}5$ is entirely insufficient: the agent cannot complete any AppWorld task within five interaction turns, and training for 50 steps yields no improvement. In contrast, $\texttt{max\_steps}{=}15$ and $\texttt{max\_steps}{=}25$ converge to nearly identical final performance (33.33\% vs.\ 32.89\% Pass@1, 0.667 vs.\ 0.669 mean reward), but $\texttt{max\_steps}{=}15$ achieves this result approximately 30\% faster per training step, yielding an efficiency score 1.87$\times$ that of $\texttt{max\_steps}{=}25$. Based on the pre-registered decision rule, the leader agent correctly concluded that Stage~2 refinement was unnecessary and recommended $\texttt{max\_steps}{=}15$ as the optimal configuration.
 
-The Countdown task requires composing a target number from a set of given numbers using arithmetic operations. The leader agent ran the same three-model comparison (Table~\ref{tab:countdown_scale}).
+% \subsubsection{Case Study 2: LoRA Rank and Alpha for Mathematical Reasoning}
 
-\begin{table}[htbp]
-\centering
-\caption{Model scale comparison on Countdown (1,024 test problems).}
-\label{tab:countdown_scale}
-\begin{tabular}{lcccc}
-\toprule
-\textbf{Model} & \textbf{Init Pass@1} & \textbf{Final Pass@1} & \textbf{Pass@4} & \textbf{Gain} \\
-\midrule
-Qwen3-8B  & 26.78\% & 83.64\% & 89.75\% & \textbf{+56.86\%} \\
-Qwen3-14B & 57.01\% & \textbf{85.94\%} & \textbf{91.31\%} & +28.93\% \\
-Qwen3-32B & 50.46\% & 85.06\% & 91.11\% & +34.60\% \\
-\bottomrule
-\end{tabular}
-\end{table}
+% \paragraph{Research Objective.}
+% Investigate the effect of LoRA rank and the $\alpha/\text{rank}$ ratio on reinforcement learning performance for mathematical reasoning (GSM8K, 1,319 problems) with Qwen2.5-7B-Instruct on 4~GPUs.
 
-The most striking finding is the performance of Qwen3-8B: despite starting at 26.78\% (less than half the initial accuracy of Qwen3-14B), it reaches 83.64\% after training---a nearly $3.1\times$ improvement---and closes the gap with the 14B model to within 2.3 percentage points. This ``equalization effect'' of RL training, where initially weaker models close the gap with stronger ones, was consistently observed across both benchmarks. Training dynamics differed qualitatively across scales: Qwen3-14B exhibited rapid early improvement (reaching $\sim$80\% by step~30 before plateauing), while Qwen3-8B improved steadily through 220 steps without saturation.
+% \paragraph{Two-Phase Adaptive Design.}
+% The leader agent decomposed this into two sequential phases:
 
-\subsubsection{Case Study 5: Medical Dialogue (Learn2Ask)}
+% \emph{Phase~1: $\alpha$/rank ratio.} Fixing $\text{rank}=32$, three experiments tested $\alpha \in \{16, 32, 64\}$ (ratios of 0.5, 1.0, and 2.0). Results showed a monotonic relationship: Pass@1 at step~20 increased from 78.9\% ($\alpha{=}16$) to 85.9\% ($\alpha{=}32$) to 87.5\% ($\alpha{=}64$).
 
-The leader agent applied the same framework to a medical dialogue task using the RealMedConv dataset (6,909 training / 1,754 validation dialogues), where the model must learn to ask appropriate clarifying questions during diagnostic interactions. This case study also illustrates the boundaries of full automation: all three model runs (Qwen3-8B, 14B, 32B) were prematurely terminated when an external API key required for the reward model expired---a system-boundary failure that the worker agents correctly diagnosed but could not remediate. Despite the truncated training, Qwen3-14B reached 82.14\% Pass@1 at step~50 (from 72.75\% initially), and reward standard deviation decreased monotonically (1.364 $\to$ 1.235), indicating increasingly stable output quality. The worker agents generated detailed error reports documenting the failure mode, retry logic, and remediation suggestions for human review.
+% \emph{Phase~2: Rank magnitude.} Locking the optimal ratio at 2.0, three experiments tested $\text{rank} \in \{8, 32, 128\}$ with $\alpha \in \{16, 64, 256\}$ respectively. Results revealed classic diminishing returns: from rank~8 to rank~32, Pass@1 increased by 15.1 percentage points (74.5\% $\to$ 89.6\%); from rank~32 to rank~128, it increased by only 1.3 points (89.6\% $\to$ 90.9\%), despite a $4\times$ increase in trainable parameters.
 
-\subsubsection{Case Study 6: Training Anomaly Detection}
+% \paragraph{Conclusion.}
+% The leader agent recommended $\text{rank}{=}32, \alpha{=}64$ as the Pareto-optimal configuration, noting that the marginal gain from rank~128 does not justify the additional parameter overhead.
 
-The leader agent also investigated the effectiveness of AgentJet's built-in training anomaly detection mechanism (\texttt{execute\_test}), which terminates training runs when reward scores fall below a predefined threshold. This meta-experiment---an automated study of a training framework feature using the framework itself---exemplifies the recursive applicability of the automated research pipeline.
+% \subsubsection{Case Study 3: Model Scale Comparison on GSM8K}
 
-\subsubsection{Discussion}
+% The leader agent conducted a systematic comparison of Qwen3-8B, Qwen3-14B, and Qwen3-32B on GSM8K (8~GPUs per model, 12-hour budget). Table~\ref{tab:gsm8k_scale} presents the results.
 
-Automated research pipelines represent a qualitative shift from tool-assisted research to agent-conducted research. Several design decisions proved critical to the success of the case studies presented above.
+% \begin{table}[htbp]
+% \centering
+% \caption{Model scale comparison on GSM8K. All models trained with identical hyperparameters.}
+% \label{tab:gsm8k_scale}
+% \begin{tabular}{lcccc}
+% \toprule
+% \textbf{Model} & \textbf{Init Pass@1} & \textbf{Final Pass@1} & \textbf{Pass@4} & \textbf{Gain} \\
+% \midrule
+% Qwen3-8B  & 58.83\% & 93.76\% & 95.07\% & +34.93\% \\
+% Qwen3-14B & 74.22\% & \textbf{94.67\%} & \textbf{95.45\%} & +20.45\% \\
+% Qwen3-32B & 65.52\% & 92.87\% & 94.69\% & +27.35\% \\
+% \bottomrule
+% \end{tabular}
+% \end{table}
 
-\paragraph{Pre-registered Decision Trees.}
-By requiring the leader agent to commit to outcome-action mappings before experiments run, the system avoids the failure mode of post-hoc rationalization. In Case Study~1, the leader agent correctly identified that Stage~2 was unnecessary because the pre-registered criterion was met, rather than pursuing further experiments ``just in case.'' This capacity to know when to stop is essential for avoiding wasteful computation.
+% Three observations merit discussion. First, Qwen3-14B achieved the highest final accuracy (94.67\%), surpassing the larger Qwen3-32B (92.87\%), demonstrating that larger model scale does not guarantee superior post-RL performance. Second, Qwen3-8B exhibited the largest absolute improvement (+34.93\%), suggesting that smaller models have greater optimization headroom under RL training. Third, all models converge to a narrow band of Pass@4 (94.7--95.5\%), indicating that the task difficulty ceiling, rather than model capacity, becomes the binding constraint at convergence.
 
-\paragraph{Blueprint as Contract.}
-The blueprint abstraction cleanly separates concerns: the leader agent need only reason about experimental design and analysis, while worker agents handle execution mechanics. This separation mirrors the structure of well-organized research teams, where a principal investigator defines the research plan and lab members execute it. Because each blueprint is a self-contained, human-readable specification, the entire experimental record is auditable and reproducible without access to the system's internal state.
+% \subsubsection{Case Study 4: Model Scale Comparison on Countdown}
 
-\paragraph{Cost Efficiency.}
-A notable property of the system is that the leader agent---which performs research planning, decision-making, and analysis---does not require a frontier-class LLM. All six case studies were conducted with cost-effective models, demonstrating that the intellectual demands of experimental design (variable selection, decision tree construction, comparative analysis) are well within the capabilities of mid-tier models when supported by structured protocols. The computational cost of the leader agent over a multi-day campaign is negligible compared to the GPU cost of the training experiments it orchestrates.
+% The Countdown task requires composing a target number from a set of given numbers using arithmetic operations. The leader agent ran the same three-model comparison (Table~\ref{tab:countdown_scale}).
 
-\paragraph{Limitations.}
-The current system has several limitations that suggest directions for future work. First, each configuration is typically tested only once per stage, without repeated trials for statistical significance. Second, the search strategy is heuristic (coarse-to-fine grid search with decision trees) rather than employing more sample-efficient methods such as Bayesian optimization or multi-armed bandits. Third, as demonstrated by Case Study~5, failures at system boundaries (expired credentials, external service outages) remain outside the scope of automated recovery. Finally, knowledge accumulated across research campaigns is not currently transferred between sessions, limiting the system's ability to build on prior findings.
+% \begin{table}[htbp]
+% \centering
+% \caption{Model scale comparison on Countdown (1,024 test problems).}
+% \label{tab:countdown_scale}
+% \begin{tabular}{lcccc}
+% \toprule
+% \textbf{Model} & \textbf{Init Pass@1} & \textbf{Final Pass@1} & \textbf{Pass@4} & \textbf{Gain} \\
+% \midrule
+% Qwen3-8B  & 26.78\% & 83.64\% & 89.75\% & \textbf{+56.86\%} \\
+% Qwen3-14B & 57.01\% & \textbf{85.94\%} & \textbf{91.31\%} & +28.93\% \\
+% Qwen3-32B & 50.46\% & 85.06\% & 91.11\% & +34.60\% \\
+% \bottomrule
+% \end{tabular}
+% \end{table}
+
+% The most striking finding is the performance of Qwen3-8B: despite starting at 26.78\% (less than half the initial accuracy of Qwen3-14B), it reaches 83.64\% after training (a nearly $3.1\times$ improvement) and closes the gap with the 14B model to within 2.3 percentage points. This ``equalization effect'' of RL training, where initially weaker models close the gap with stronger ones, was consistently observed across both benchmarks. Training dynamics differed qualitatively across scales: Qwen3-14B exhibited rapid early improvement (reaching $\sim$80\% by step~30 before plateauing), while Qwen3-8B improved steadily through 220 steps without saturation.
+
+% \subsubsection{Case Study 5: Medical Dialogue (Learn2Ask)}
+
+% The leader agent applied the same framework to a medical dialogue task using the RealMedConv dataset (6,909 training / 1,754 validation dialogues), where the model must learn to ask appropriate clarifying questions during diagnostic interactions. This case study also illustrates the boundaries of full automation: all three model runs (Qwen3-8B, 14B, 32B) were prematurely terminated when an external API key required for the reward model expired, a system-boundary failure that the worker agents correctly diagnosed but could not remediate. Despite the truncated training, Qwen3-14B reached 82.14\% Pass@1 at step~50 (from 72.75\% initially), and reward standard deviation decreased monotonically (1.364 $\to$ 1.235), indicating increasingly stable output quality. The worker agents generated detailed error reports documenting the failure mode, retry logic, and remediation suggestions for human review.
+
+% \subsubsection{Case Study 6: Training Anomaly Detection}
+
+% The leader agent also investigated the effectiveness of AgentJet's built-in training anomaly detection mechanism, which terminates training runs when reward scores fall below a predefined threshold. This meta-experiment, an automated study of a training framework feature using the framework itself, exemplifies the recursive applicability of the automated research pipeline.

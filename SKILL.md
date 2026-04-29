@@ -1,0 +1,5 @@
+- please do not use itemize or enumerate unless I told you so
+- never use `---`
+- do not use \paragraph{}
+- do not compile unless I ask you to
+- use xelatex instead of pdflatex
