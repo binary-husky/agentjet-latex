@@ -1,0 +1,29 @@
+---
+config:
+  layout: elk
+  theme: neutral
+  themeVariables:
+    fontFamily: "Helvetica, Arial, sans-serif"
+    fontSize: "16px"
+  flowchart:
+    htmlLabels: false
+    nodeSpacing: 60
+    rankSpacing: 90
+---
+flowchart LR
+    START(( )) --> OFFLINE
+    OFFLINE[OFFLINE] -->|"client requests engine start"| BOOTING[BOOTING]
+    BOOTING -->|"inference backbone initialized<br/>(weights loaded into vLLM)"| ROLLING[ROLLING]
+    ROLLING -->|"collection criterion met<br/>(soft stop)"| ROLLING_POST[ROLLING_POST]
+    ROLLING_POST -->|"all in-flight episodes drained<br/>(hard stop)"| WEIGHT_SYNCING[WEIGHT_SYNCING]
+    WEIGHT_SYNCING -->|"policy gradient step and<br/>weight broadcast complete"| ROLLING
+    WEIGHT_SYNCING -->|"client stop request"| OFFLINE
+
+    SwarmClient{{Swarm Client}} <-.->|"sync training configuration"| OFFLINE
+
+    classDef state fill:#eceff1,stroke:#37474f,stroke-width:1px,color:#000
+    classDef client fill:#fff3e0,stroke:#e65100,stroke-width:1.5px,color:#000
+    classDef start fill:#37474f,stroke:#37474f,color:#37474f
+    class OFFLINE,BOOTING,ROLLING,ROLLING_POST,WEIGHT_SYNCING state
+    class SwarmClient client
+    class START start

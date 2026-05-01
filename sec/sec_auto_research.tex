@@ -79,6 +79,13 @@ is built entirely through natural language prompting.
 The practitioner provides a single prompt (Box~\ref{box:spy_prompt} of Appendix~\ref{app:spy_prompt}) specifying the game rules, the base model, the hardware budget, a request to generate mock game data,
 and two training modes: cooperative (civilians share a trainable 7B model while spies use a fixed frontier model)
 and adversarial (both teams use separate trainable 7B models on two swarm servers).
+Figure~\ref{fig:spy_game_rl_curves} shows the resulting training dynamics for the cooperative configuration: the trainable 7B civilian policy lifts mean reward from $0.73$ to $0.96$ across $39$ GRPO steps, while policy entropy contracts (notably after step~28) and response length grows steadily as the agent learns to argue more thoroughly during the deduction phase.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\linewidth]{fig/fig_spy_game_rl_curves.pdf}}
+\caption{Training curves for the ``Who is the Spy'' cooperative case study (Qwen2.5-7B-Instruct civilian, Qwen-Max spy, GRPO, $8\times$H20). Left to right: mean reward, actor entropy, and mean response length over training steps.}
+\label{fig:spy_game_rl_curves}
+\end{figure}
 
 
 

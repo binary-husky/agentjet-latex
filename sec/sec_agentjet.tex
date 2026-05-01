@@ -1,11 +1,13 @@
 \section{AgentJet}
 \label{sec:agentjet}
 
+% 开篇：一句话定义AgentJet框架
 We introduce AgentJet, a distributed agentic reinforcement learning framework that coordinates heterogeneous devices, with or without GPUs,
 to train one LLM model or multiple LLM models simultaneously, optimizing task performance and model capabilities.
 AgentJet has a unique swarm architecture, in which multiple nodes join togather and form a training network to easily handle all kinds of agentic training scenarios.
 
 
+% 第一节：定义swarm架构的静态构成（节点种类与连接方式）
 \subsection{Swarm Architecture}
 \label{sec:system_architecture}
 
@@ -13,15 +15,15 @@ AgentJet has a unique swarm architecture, in which multiple nodes join togather 
 \centerline{\begin{tcolorbox}[colframe=gray, colback=white, arc=4pt, boxrule=0.5pt, boxsep=2pt, width=0.9\linewidth]
 \includegraphics[width=\linewidth]{fig/new_swarm.png}
 \end{tcolorbox}}
-\caption{AgentJet swarm training architecture. Swarm servers (training nodes) host models on GPU clusters, while swarm clients (sampling nodes) execute agent workflows from arbitrary devices. The two node types communicate through a bidirectional HTTP-based protocol.}
+\caption{AgentJet swarm training architecture. The swarm servers (training nodes) host model weights on GPU clusters, while the swarm clients (sampling nodes) execute agent workflows and collect reinforcement learning training trajectories. The swarm network is formed dynamically as clients join and leave, enabling fault-tolerant operation, hot-swap debugging, and multi-model training.}
 \label{fig:system_arch}
 \end{figure}
 
+% 动机段：分析现有框架的两个耦合假设，自然引出AgentJet的解决思路
+The majority of existing agentic RL frameworks rest on two implicit coupling assumptions. First, all agents within a given task are required to share a single trainable LLM, as prevailing training backends are designed to optimize a single model at a time. Second, rollout workers are tightly coupled to the training process, executing on the same machine and within the same runtime that hosts gradient computation. These assumptions conflate two workloads whose reliability profiles differ substantially. Gradient computation is GPU-bound and benefits from tight co-location, whereas agent rollout is dominated by interactions with external tools, MCP services, and remote resource access, whose routine failures (e.g., exhausted quotas, rate limits) frequently interrupt training and incur the loss of unsaved progress. This coupling further precludes a number of research directions of growing importance, including heterogeneous multi-agent RL with non-shared parameters, multi-domain joint training, and on-policy training of agents that depend on heavyweight runtimes. AgentJet addresses both couplings by decoupling the training and rollout planes into a swarm of cooperating nodes.
 
-% 这里缺个引子
-
-As illustrated in Figure~\ref{fig:system_arch},
-AgentJet employs a swarm training architecture orchestrated through two types of nodes deployed on one or multiple hardware devices:
+% 顺势引出本节核心抽象：两类节点
+As illustrated in Figure~\ref{fig:system_arch}, AgentJet employs a swarm-based training architecture orchestrated through two types of nodes, which can be deployed across one or multiple hardware devices, and which may join or leave the swarm at any time:
 
 \begin{itemize}
     \item \textbf{Swarm Server Nodes (Training Nodes).} Each server node is a training engine running on a GPU server or cluster. Server nodes execute LLM policy gradient updates, host vLLM/SGLang inference APIs with automatic context tracking, and manage episode lifecycles. Multiple server nodes can operate concurrently, each serving and training a distinct model (e.g., Qwen3-32B and Qwen3-14B), enabling non-shared-parameter multi-agent training. Our current server node implementation is verl-based for best competibility for most RL algorithms.
@@ -29,29 +31,72 @@ AgentJet employs a swarm training architecture orchestrated through two types of
     \item \textbf{Swarm Client Nodes (Sampling Nodes).} Client nodes are lightweight, CPU-only processes that can run on any device, including workstations, laptops, or the same machines hosting servers. Each client executes arbitrary agent workflows, reads datasets, runs agent loops, computes task-specific rewards. As clients interact with the server's inference API, the server transparently captures all context for training. Moreover, all clients are fully authorized to manipute all server nodes to update training configurations, terminate or restart training, and fetch training progress. Meanwhile, clients nodes can always safely restart, and re-join the training network without affecting the overall training process.
 \end{itemize}
 
-A training network (swarm) is composed by interconnected server and client nodes. The number of servers depends on the number of models being trained, as each server independently hosts and trains a distinct model. while each client can route inference requests to any subset of servers based on agent roles. This directly unlocks non-shared-parameter multi-agent reinforcement learning, where agents within a cooperative or competitive team are backed by different models with independent parameter spaces.
+% 前文介绍了两类节点，接下来说明二者如何组成swarm并自然支持多模型训练
+An AgentJet training network (swarm) is composed of server and client nodes that are interconnected yet independently operated.
+The number of servers depends on the number of models being trained, as each server independently hosts and trains a distinct model.
+While each client can route inference requests to any swarm servers based on agent roles. This directly unlocks non-shared-parameter multi-agent reinforcement learning, where agents within a cooperative or competitive team are backed by different models with independent parameter spaces.
 
-The independence of swarm clients is equally consequential. Because each client is a self-contained process with no shared state or memory coupling to the server, practitioners can freely terminate, modify, and restart individual clients while the rest of the swarm continues training uninterrupted. Different clients can run in entirely isolated runtime environments, such as separate Docker containers, virtual machines, or even distinct operating systems, making it natural to conduct multi-task cocktail training where each task demands its own dependencies, security boundaries, or hardware configurations.
+% 顺承上一段，进一步阐述client独立性带来的额外优势
+The independence of swarm clients is equally consequential. Because each client is a self-contained process with no shared state or memory coupling to the server, practitioners can freely terminate, modify, and restart individual clients while the rest of the swarm continues training uninterrupted. Different clients can run in entirely isolated runtime environments, such as separate Docker containers, virtual machines, or even distinct operating systems.
 
-\subsection{Swarm Interaction Paradigm}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+% 阐明静态结构后，本节描述节点间的动态交互流程
+\subsection{Swarm Reinforcement Learning Paradigm}
 \label{sec:interaction}
 
 \begin{figure}[htbp]
 \centerline{\begin{tcolorbox}[colframe=gray, colback=white, arc=4pt, boxrule=0.5pt, boxsep=2pt, width=0.9\linewidth]
 \includegraphics[width=\linewidth]{fig/communication_cropped.pdf}
 \end{tcolorbox}}
-\caption{Interaction paradigm between swarm server and client nodes, showing network establishment, episode lifecycle, and asynchronous weight update trigger.}
+\caption{Swarm reinforcement learning paradigm between server and client nodes, showing network establishment, episode lifecycle, and asynchronous weight update trigger.}
 \label{fig:communication}
 \end{figure}
 
-Figure~\ref{fig:communication} illustrates the complete interaction lifecycle. The process consists of two phases: network establishment and iterative episode execution.
+% 引子：本节将按两个阶段介绍交互流程
+In AgentJet, the reinforcement learning procedure is conceptually identical to all other RL frameworks, nevertheless, AgentJet makes it more simple, flexible, scalable and easy to understand by leveraging a swarm architecture.
+The process consists of two phases: network establishment and iterative episode execution.
 
-\paragraph{Establishing the Swarm Network.}
-The swarm server is first launched on a GPU node and enters a \emph{ready} state. A swarm client then connects and transmits a training configuration specifying the target model. Upon receiving this configuration, the server loads model weights into GPUs and initializes the inference engine. Additional clients may join the same server at any time thereafter.
+% 第一阶段：网络建立
+\paragraph{(1) Setting up swarm servers.}
+The swarm servers are the anchor points in the RL training swarm network.
+When initialized, each swarm server will start from scratch, without loading any training parameters or models, only claim an address in the network and tag itself as an \textbf{OFFLINE} node, waiting to be waken by one of the swarm client with training configuration and booting instruction.
 
-\paragraph{Episode Lifecycle.}
-Once operational, each client iterates through the following lifecycle for every rollout episode. The client first requests a new episode, and the server responds with an authorized Base URL, API Key, and Episode ID while beginning to record context timelines. The client then executes its agent loop, issuing OpenAI-compatible inference calls using the provided credentials; during these calls, the server transparently captures all token-level context. Upon completing the agent workflow, the client submits the episode result (including computed reward, task ID, and metadata) back to the server, or aborts if the rollout failed.
+\paragraph{(2) Connecting swarm clients to the swarm.}
+To initiate training, a set of swarm clients is required to collect agent trajectories by executing agents using the LLM designated for training.
+The number of swarm clients, as well as the devices on which they operate, is unrestricted.
+When multiple swarm clients coexist,
+it is essential to ensure that exactly one assumes the role of the global commander, which is responsible for activating and deactivating swarm servers and synchronizing training parameters.
+Once the training parameters have been delivered to the swarm servers, the swarm servers enter the \textbf{BOOTING} phase, and finally, the \textbf{ROLLING} phase when all model weights are loaded into memory.
 
+\paragraph{(3) Collecting trajectories.}
+The training begins from this phase, in which swarm servers provide an OpenAI-compatible inference API for the swarm clients to execute their agent episodes, and transparently capture all context and trajectories for reinforcement learning.
+
+During this process, multiple episodes will be running simutainously inside each swarm clients, thus, every episode is assign with different BaseUrls and ApiKeys to avoid conflicts. At any moment during the episode execution, we can choose to abort the episode and let the swarm servers forget it if we decide the epsiode is harmful for policy training, or, we can assign reward for agent's episode performance and let its trajectory enter the swarm servers' \textbf{sample pools}.
+
+\paragraph{(4) Merging Timelines.}
+When the sample pool is considered full, a swarm server will enter the \textbf{WEIGHT-SYNCING} phase.
+First, within each episode, the trajectories will be merged to reduce redundancy. We consider an LLM request as a \textbf{timeline} composed by ordered messages, in multi .....................
+
+
+
+
+% episode汇聚后引出三种训练触发策略
 \paragraph{Sample Collection and Training Trigger.}
 As episodes complete, the server accumulates them in a \emph{replay buffer} organized by task identity. Let $\mathcal{B} = \{(t_i, \mathcal{E}_i)\}$ denote the buffer, where $t_i$ is a unique task identifier and $\mathcal{E}_i = \{e_i^1, \dots, e_i^{|\mathcal{E}_i|}\}$ is the set of completed episodes for task $t_i$, each with reward $r_i^j$. Let $B$ denote the batch size and $N$ the number of rollout repeats per task. AgentJet provides three collection strategies:
 
@@ -63,16 +108,29 @@ As episodes complete, the server accumulates them in a \emph{replay buffer} orga
     \item \textbf{Non-dummy task-count mode.} A finished task is further classified as \emph{non-dummy} only if its episodes exhibit reward variance ($\exists\, j \neq k$ s.t.\ $r_i^j \neq r_i^k$). This filters out uninformative samples where all rollouts yield identical rewards.
 \end{itemize}
 
-Once the chosen criterion is met, the server halts new episode assignments, waits for in-flight episodes, computes the policy gradient, and updates weights. This process is transparent to clients, which resume as soon as the server re-enters the rolling phase.
+% 本节收尾：触发训练后server的行为对client透明
+Once the chosen criterion is met, the server halts new episode assignments, waits for in-flight episodes, computes the policy gradient, and updates weights. This process is transparent to clients, which resume as soon as the server re-enters the rolling phase. Figure~\ref{fig:swarm_server_state} summarizes this lifecycle as a state machine over the swarm server engine states (\textsc{Offline}, \textsc{Booting}, \textsc{Rolling}, \textsc{Rolling\_Post}, \textsc{Weight\_Syncing}). The engine starts in \textsc{Offline}, transitions to \textsc{Booting} once a client requests engine start, and reaches \textsc{Rolling} once the inference backbone has loaded weights. Within the steady-state training loop, the engine alternates between \textsc{Rolling} (accepting new episode claims), \textsc{Rolling\_Post} (rejecting new claims while in-flight episodes drain), and \textsc{Weight\_Syncing} (performing the policy gradient step and broadcasting updated weights to the inference engine), before returning to \textsc{Rolling} for the next iteration.
 
+\begin{figure}[htbp]
+\centerline{\begin{tcolorbox}[colframe=gray, colback=white, arc=4pt, boxrule=0.5pt, boxsep=2pt, width=0.95\linewidth]
+\includegraphics[width=\linewidth]{fig/swarm_server_state.pdf}
+\end{tcolorbox}}
+\caption{State transition graph of the AgentJet swarm server engine. After booting, the engine cycles through \textsc{Rolling}, \textsc{Rolling\_Post} (soft stop, drain in-flight episodes), and \textsc{Weight\_Syncing} (policy gradient and weight broadcast), then returns to \textsc{Rolling} for the next training iteration.}
+\label{fig:swarm_server_state}
+\end{figure}
+
+% 在交互机制之上，本节说明如何无侵入地接入任意agent并自动追踪上下文
 \subsection{Blackbox Agent Support and Context Tracking}
 \label{sec:blackbox}
 
+% 开篇：本节目标——支持blackbox agent，并预告实现路径
 A central design goal is to support \emph{blackbox agents}: agent implementations requiring no modification, no AgentJet-specific imports, and no framework-level instrumentation. This is achieved through HTTP-level interception and automatic context reconstruction.
 
+% 第一项手段：HTTP代理实现框架无关接入
 \paragraph{Framework-Agnostic Integration.}
 AgentJet exposes an OpenAI-compatible HTTP endpoint through an \emph{interchange server} that acts as a transparent reverse proxy. To train an arbitrary agent, the practitioner only needs to substitute the agent's LLM base URL and API key with those provided by AgentJet. All inference requests are intercepted, logged, and forwarded to the actual vLLM/SGLang backend. This supports any agent framework that communicates over HTTP, including LangChain, AgentScope, MetaGPT, AutoGen, CrewAI, the OpenAI SDK, and custom HTTP implementations.
 
+% 第二项手段：形式化定义timeline数据结构
 \paragraph{Context Timeline.}
 Each intercepted LLM call produces an independent \emph{timeline}: a structured record containing the text message sequence, token ID sequence, author labels (\texttt{llm}, \texttt{env}, \texttt{user}), per-token log probabilities, and a binary loss mask. Formally, a timeline $T_i$ for the $i$-th LLM call is:
 \begin{equation}
@@ -80,16 +138,20 @@ Each intercepted LLM call produces an independent \emph{timeline}: a structured 
 \end{equation}
 where $\mathbf{m}_i$ is the message sequence, $\mathbf{x}_i$ the token IDs, $\mathbf{a}_i$ the author sequence, $\boldsymbol{\ell}_i$ the log probabilities, and $\boldsymbol{\mu}_i \in \{0, 1\}^{|\mathbf{x}_i|}$ the loss mask (set to 1 only for LLM-generated tokens).
 
+% 第三项手段：将timeline转换为可被VERL消费的训练样本
 \paragraph{Training Sample Generation.}
 Merged timelines are converted into training samples by splitting at the boundary of the first LLM-generated token into prompt and response components. The resulting sample contains prompt token IDs, response token IDs, positional encodings, attention masks, the loss mask, and per-token log probabilities. For multi-turn conversations, step-level rewards are distributed across turns according to the configured reward allocation strategy. These samples are directly consumed by the VERL training backend for policy gradient computation.
 
+% 前几节描述了架构与机制，本节归纳由此解锁的四项核心能力
 \subsection{Key Architectural Capabilities}
 \label{sec:capabilities}
 
+% 引子：本节将逐一介绍由swarm架构带来的四项核心能力
 The swarm architecture enables four capabilities that address fundamental limitations of centralized training systems.
 
 \subsubsection{Fault-Tolerant Training}
 
+% 能力一：容错训练
 In traditional frameworks, any failure in the agent runtime (external API rate limits, MCP tool errors, Docker container crashes) can terminate the entire training process. AgentJet eliminates this through architectural-level fault tolerance:
 
 \begin{itemize}
@@ -106,6 +168,7 @@ In traditional frameworks, any failure in the agent runtime (external API rate l
 
 \subsubsection{Hot-Swap Debugging}
 
+% 能力二：热切换调试
 AgentJet enables rapid iteration on agent code and reward functions without terminating training:
 
 \begin{enumerate}
@@ -115,6 +178,7 @@ AgentJet enables rapid iteration on agent code and reward functions without term
 \item New rollouts execute immediately using the updated code
 \end{enumerate}
 
+% 与传统框架对比，凸显迭代效率
 This contrasts with traditional frameworks where code changes require full pipeline restarts including model loading and vLLM initialization, resulting in 5--10 minute iteration cycles. With AgentJet, developers iterate in seconds rather than minutes.
 
 \begin{figure}[htbp]
@@ -127,6 +191,7 @@ This contrasts with traditional frameworks where code changes require full pipel
 
 \subsubsection{Multi-Model Multi-Agent RL}
 
+% 能力三：多模型多智能体RL
 AgentJet removes the single-model constraint of conventional frameworks, enabling true heterogeneous multi-agent reinforcement learning:
 
 \begin{itemize}
@@ -135,11 +200,13 @@ AgentJet removes the single-model constraint of conventional frameworks, enablin
 \item Each model collects its own rollout samples, computes independent gradients, and updates its own parameters
 \end{itemize}
 
+% 顺势引出由此解锁的研究方向
 This unlocks research directions including heterogeneous team collaboration (models of different capability levels in competitive or cooperative settings), cascaded decision optimization (large models for planning, small models for execution), and model specialization across sub-tasks.
 
 
 \subsubsection{Multi-Task Cocktail Training}
 
+% 能力四：多任务鸡尾酒训练
 AgentJet supports simultaneous training across multiple task domains with heterogeneous runtime requirements:
 
 \begin{itemize}
@@ -148,13 +215,17 @@ AgentJet supports simultaneous training across multiple task domains with hetero
 \item Throttle policies allow flexible adjustment of task ratios during training
 \end{itemize}
 
+% 收尾：强调由此带来的天然资源隔离
 This provides natural resource isolation: security boundaries and permission requirements for different task types remain separated while sharing a unified training pipeline.
 
+% 收尾：补充支撑高效训练的关键算法——timeline合并
 \subsection{Timeline Merging Algorithm}
 \label{sec:timeline_merging}
 
+% 开篇：算法动机与本节目标
 In multi-turn agent interactions and multi-agent scenarios, redundant context accumulation significantly degrades training efficiency. We introduce the \textbf{timeline merging} algorithm to automatically consolidate overlapping conversation contexts.
 
+% 形式化问题：定义timeline并枚举冗余来源
 \paragraph{Problem Formulation.}
 A timeline $T_i$ represents the token trajectory from a single LLM invocation:
 \begin{equation}
@@ -162,6 +233,7 @@ T_i = [T_i^{[1]}, T_i^{[2]}, \dots, T_i^{[|T_i|]}]
 \end{equation}
 where $T_i^{[k]}$ contains (text, tokens, author, logprob, loss\_mask) for the $k$-th message. Multiple redundant timelines arise from retry operations, parallel agent execution with shared history, memory update mechanisms creating timeline forks, and multi-agent scenarios with partial observability.
 
+% 给出合并条件并引出算法主体
 \paragraph{Merging Algorithm.}
 Given two timelines $T_i$ (short) and $T_j$ (long), they are mergeable if $|T_i| \leq |T_j|$ and message sequences are identical: $\text{Token}(T_i^{[k]}) = \text{Token}(T_j^{[k]}), \forall k \in [1, |T_i|]$. The merged timeline retains $T_j$'s structure while updating author information and logprob values from $T_i$ for LLM-authored messages:
 
@@ -182,8 +254,10 @@ Given two timelines $T_i$ (short) and $T_j$ (long), they are mergeable if $|T_i|
 \end{algorithmic}
 \end{algorithm}
 
+% 收尾：算法复杂度
 The algorithm operates in $O(n)$ time where $n$ is the length of the shorter timeline.
 
+% 进一步：处理tokenization drift的relaxed matching策略
 \paragraph{Relaxed Matching Strategies.}
 To handle real-world tokenization drift (text encoded then re-encoded produces different token sequences), we provide configurable matching:
 
@@ -202,5 +276,6 @@ ignore\_tools & Ignores tool definitions & Dynamic tool lists \\
 \end{tabular}
 \end{table}
 
+% 全节总结：默认策略与加速效果
 The text-level matching strategy is recommended by default, achieving 1.5--10$\times$ training speedup in multi-turn scenarios.
 
