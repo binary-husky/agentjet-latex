@@ -1,0 +1,28 @@
+\subsection{Regular Multi-Turn training}
+
+% https://benchmark-report.agent-matrix.com/get_test_result_efficient
+
+For less sophisticated RL tasks, AgentJet demonstrate higher training efficiency, stability, and flexibility.
+
+\begin{itemize}
+\item Fully automated and configurable timeline merging. As illustated in ... wall clock training time performance before/after enabling timeline merging ...
+\item \textbf{Performance stability and consistency across versions.}
+As shown in Figure~\ref{fig:benchmark_stability}, the continuous-benchmarking
+experiment\footnote{\url{https://benchmark-report.agent-matrix.com/get_test_result_efficient}} re-runs a fixed suite of multi-turn RL tasks regularly for important versions.
+Each row in Figure~\ref{fig:benchmark_stability} is one benchmark task and
+each column is one git commit (ordered by commit date); the per-step training
+reward curves overlap closely, confirming that algorithmic refactors and infrastructure optimizations do not regress training quality.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\linewidth]{fig/fig_benchmark_stability_facets.pdf}
+\caption{Per-step rolling-average reward across benchmark tasks (rows) and
+AgentJet git commits (columns, sorted by commit date). These baselines are performed regularly by auto research agents, reflecting the stability of the AgentJet's framework during the rapid iteration.}
+\label{fig:benchmark_stability}
+\end{figure}
+
+\item Easily transfer between agent framworks. As displayed in ... experiments figure that displaying gsm8k experiments in langchain, openai sdk, agentscope, raw http ...
+
+\end{itemize}
+
+

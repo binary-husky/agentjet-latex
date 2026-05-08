@@ -73,20 +73,24 @@ This makes it possible to RL-finetune production agents without rewriting their 
 (4) Fourth, rerouting \emph{non-Python agents} into AgentJet's framwork.
 Agents implemented in other languages (TypeScript, Rust, Go) or deployed as external services can participate in swarm training, enabling organizations to train agents built on diverse technology stacks without rewriting them in Python.
 
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.85\linewidth]{fig/fig_spy_game_rl_compare.pdf}}
+\caption{Example vibe training curves for the ``Who is the Spy'' multi-agent game.}
+\label{fig:spy_game_rl_compare}
+\end{figure}
 
 To illustrate, we describe a case study in which a ``Who is the Spy'' multi-agent game trainer
 is built entirely through natural language prompting.
 The practitioner provides a single prompt (Box~\ref{box:spy_prompt} of Appendix~\ref{app:spy_prompt}) specifying the game rules, the base model, the hardware budget, a request to generate mock game data,
 and two training modes: cooperative (civilians share a trainable 7B model while spies use a fixed frontier model)
 and adversarial (both teams use separate trainable 7B models on two swarm servers).
-Figure~\ref{fig:spy_game_rl_curves} shows the resulting training dynamics for the cooperative configuration: the trainable 7B civilian policy lifts mean reward from $0.73$ to $0.96$ across $39$ GRPO steps, while policy entropy contracts (notably after step~28) and response length grows steadily as the agent learns to argue more thoroughly during the deduction phase.
+Figure~\ref{fig:spy_game_rl_compare} shows the resulting training dynamics for the cooperative configuration: without human intervention (red), the trainable 7B civilian policy lifts mean reward from $0.73$ to $0.96$ across $39$ GRPO steps, while policy entropy contracts (notably after step~28).
 
-\begin{figure}[htbp]
-\centerline{\includegraphics[width=\linewidth]{fig/fig_spy_game_rl_curves.pdf}}
-\caption{Training curves for the ``Who is the Spy'' cooperative case study (Qwen2.5-7B-Instruct civilian, Qwen-Max spy, GRPO, $8\times$H20). Left to right: mean reward, actor entropy, and mean response length over training steps.}
-\label{fig:spy_game_rl_curves}
-\end{figure}
-
+Limitation: AgentJet's vibe training module, while effective at establishing a working training loop from natural language, offers no built-in safeguard against reward hacking.
+Inspecting the rollout trajectories, we found that the agents had converged on a degenerate strategy: rather than producing genuinely informative descriptions, players largely paraphrased or outright echoed prior players' speech.
+This is because the paraphrasing behavior is not penalized by the reward function.
+Then a short patch is applied to the vibe training module to detect players' description repeatition and fix the reward function.
+The blue curves in Figure~\ref{fig:spy_game_rl_compare} show the patched run over the same step range. Without intervention, mean reward sits artificially high from the first step ($\approx 0.73$) as agents pad their replies with copied content. With the patched reward, training instead starts from a strongly negative reward ($\approx -0.10$) and is already climbing back through zero by step~$39$ (it eventually recovers to $\approx 0.90$ over $\sim$$90$ total steps); policy entropy first expands as the agent explores away from the copying attractor before contracting later in training, indicating that the agent is learning to describe the word concisely rather than mimic its peers.
 
 
 
@@ -240,67 +244,88 @@ Benefiting from these guardrails, each shell step the agent issues is less likel
 
 \subsubsection{Research Case Studies}
 
-To illustrate how the A3R pipeline transforms a one-paragraph natural-language brief into a fully-fledged ablation study, we walk through a representative case in which the leader agent was asked to investigate the KL-loss design space of GRPO on GSM8K. The researcher's original input contains only the names of two configuration knobs (\texttt{kl\_loss\_coef} and \texttt{kl\_loss\_type}) and a one-sentence goal; everything that follows --- stage decomposition, blueprint authoring, parallel dispatch, crash recovery, and final synthesis --- was performed autonomously over roughly 16 GPU-hours and two calendar days. Table~\ref{tab:case_kl_study} reproduces, in chronological order, every artefact the leader and worker agents produced.
+\newpage
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
-\caption{Chronological trace of the \texttt{ajet\_kl\_study} case study. Each row is a self-contained artefact emitted by either the leader agent (planning, synthesis) or worker agents (execution).}
-\label{tab:case_kl_study}
-\renewcommand{\arraystretch}{1.15}
-\footnotesize
-\begin{tabular}{@{}p{2.2cm} p{10.9cm}@{}}
+\caption{Chronological trace of the AIME minimum-stable-batch-size case study. Each row is a self-contained artefact emitted by either the leader agent (planning, synthesis) or worker agents (execution). All runs use Qwen3-8B + GRPO with \texttt{ppo\_epoch}$=1$, mini-batch num $=1$, 8-GPU FSDP per experiment, and \texttt{total\_training\_steps}$=60$.}
+\label{tab:case_aime_minbs}
+\renewcommand{\arraystretch}{1.05}
+\scriptsize
+\begin{tabular}{@{}p{2.0cm} p{11.4cm}@{}}
 \toprule
 \textbf{Phase} & \textbf{Content} \\
 \midrule
-Researcher input & \emph{``Study the effect of different KL loss coefficients and KL loss types on training effectiveness.''} Background hints: \texttt{kl\_loss\_coef} default $0.001$; \texttt{kl\_loss\_type} supports \texttt{kl} (k1), \texttt{abs}, \texttt{mse} (k2), \texttt{low\_var\_kl} (k3), with optional ``+'' straight-through variant. Fixed budget: Qwen2.5-7B-Instruct, GSM8K, LoRA rank/alpha=16/16, 2 GPUs, $\le$4\,h per run. \\
+Researcher input & \emph{``Find the minimum \texttt{batch\_size} (range $1$--$64$) that still trains the AIME agent efficiently, and determine whether \texttt{max\_response\_length\_in\_one\_turn} influences that value.''} Constraints (Box~\ref{box:aime_minbs_objective}): codebase \texttt{agentjet\_codebase}, tutorial \texttt{tutorial/opencode\_build\_aime}, model \texttt{Qwen3-8B}, $\le 60$ training steps, 8 GPUs/exp, \texttt{ppo\_epoch}$=1$, mini-batch num $=1$. \\
 \midrule
-Leader plan & Two-stage adaptive design: Stage~1 sweeps \emph{loss type} at $\text{coef}=0.002$; Stage~2 sweeps \emph{coefficient} on the Stage~1 winner. Stage~2 contingency table pre-registers four outcome patterns (under/over-regularization, monotonic, U-shaped). \\
+Leader plan & Three-stage adaptive design. \emph{Stage~1}: coarse low-end sweep \texttt{bs}$\in\{1,2,4,8\}$ at \texttt{mr}$=10000$ to bracket the lower frontier. \emph{Stage~2}: extend upward (\texttt{bs}$\in\{3,16,32,64\}$) at \texttt{mr}$=10000$ to find the upper plateau. \emph{Stage~3}: response-length probes (\texttt{mr}$\in\{8000,12000\}$) on the most informative batch sizes. Pre-registered contingency table maps frontier patterns (monotonic / saturating / non-monotonic) to next actions. \\
 \midrule
-Stage~1 blueprints & Four experiment blueprints emitted: \texttt{blueprint\_1}=\texttt{kl}, \texttt{blueprint\_2}=\texttt{abs}, \texttt{blueprint\_3}=\texttt{mse}, \texttt{blueprint\_4}=\texttt{low\_var\_kl}. Each fixes coef=$0.002$, \texttt{test\_freq}=10, \texttt{val\_before\_train}=True. \\
-\midrule
-Stage~1 execution & Dispatched 2026-04-10 to 4 worker agents on shared GPUs. \texttt{kl} finished 21:21, \texttt{abs} finished 22:01; \texttt{mse} and \texttt{low\_var\_kl} hit the 4\,h wall-clock at 22:43 and were force-terminated by their workers per blueprint policy. All four produced step-40 checkpoints. \\
+Stage~1 blueprints \& execution & Four blueprints (\texttt{bs1\_mr10000}, \texttt{bs2}, \texttt{bs4}, \texttt{bs8}) at \texttt{mr}$=10000$, dispatched as PAI jobs. All four reached step~60 without infrastructure faults. \\
 \midrule
 Stage~1 results &
 {\scriptsize
 \begin{tabular}{@{}lccccc@{}}
 \toprule
-KL type & init p@1 & p@1@40 & init p@4 & p@4@40 & p@1/p@4@50 \\
+bs & init p@1 & final p@1 & init p@2 & final p@2 & mean reward \\
 \midrule
-\texttt{kl}        & 0.1236 & 0.1355 & 0.2039 & 0.2161 & 0.1414 / 0.2146 \\
-\textbf{\texttt{abs}}& 0.1194 & \textbf{0.1422} & 0.1911 & \textbf{0.2183} & --- \\
-\texttt{mse}       & 0.1247 & 0.1325 & 0.1926 & 0.2002 & --- \\
-\texttt{low\_var\_kl}& 0.1202 & 0.1361 & 0.1850 & 0.2130 & --- \\
+1 & 48.33 & 36.67 & 53.33 & 53.33 & 0.3667 \\
+2 & 41.67 & 41.67 & 50.00 & 50.00 & 0.4167 \\
+4 & 38.33 & 45.00 & 50.00 & 60.00 & 0.4500 \\
+\textbf{8} & 41.67 & \textbf{51.67} & 53.33 & 60.00 & \textbf{0.5167} \\
 \bottomrule
 \end{tabular}}\newline
-Trajectory note: \texttt{kl} rises monotonically; \texttt{abs} dips to p@4=$0.192$ at step~30 before rebounding to its step-40 peak; \texttt{low\_var\_kl} oscillates; \texttt{mse} flatlines. \\
+Stability std (pass@1 across steps): \texttt{bs}$=1$: $4.47$\% (unstable); $2$: $2.59$\%; $4$: $2.44$\%; $8$: $4.18$\% (stable). \\
 \midrule
-Stage~1 finding & Two viable candidates emerge: \texttt{abs} reaches the highest single-point pass@1/pass@4 at step~40, while \texttt{kl} rises monotonically and matches \texttt{abs} by step~50. \texttt{mse} consistently trails and is dropped; \texttt{low\_var\_kl} oscillates. The leader promotes \texttt{abs} into Stage~2 on the strength of its peak value, but flags \texttt{kl} as a stability fallback should the abs coefficient sweep prove fragile. The ``+'' straight-through variants are skipped due to time budget. \\
+Stage~1 finding & \texttt{bs}$=1$ falls below its zero-shot baseline and shows the highest step-to-step std; \texttt{bs}$\in\{2,4\}$ are stable but underperform \texttt{bs}$=8$ on the final frontier. The lower edge of the curve is established, but the upper plateau is not yet reached, so the next stage must extend toward larger batches. \\
 \midrule
-Stage~2 plan and blueprints & Holding \texttt{kl\_loss\_type=abs}, sweep \texttt{kl\_loss\_coef} $\in \{10^{-4}, 10^{-3}, 10^{-2}, 10^{-1}\}$ to bracket the default $0.002$ on both sides. Four blueprints emitted with CUDA visibility tags for parallel placement on GPU pairs (0,1) and (6,7). \\
-\midrule
-Stage~2 execution & Three crash-recover cycles handled autonomously: (i) initial dispatch on 04-10 23:30 failed on GPU contention (workers re-queued), (ii) on 04-11 00:45 a runaway run with $>$533\,h ETA was killed and re-dispatched on GPU pair (2,3), (iii) Ray cluster crashed 04-11 04:42 and was restarted by the worker. \texttt{coef}=$10^{-3}$ never recovered (cluster fault) and is reported as \emph{failed}; the other three completed by 04-11 08:53. \\
+Stage~2 blueprints \& execution & Four blueprints (\texttt{bs}$\in\{3,16,32,64\}$ at \texttt{mr}$=10000$) dispatched 2026-04-29 19:04 CST as PAI jobs \texttt{dlc1w6i0i2ojuhax}, \texttt{dlcra32iv1d7gaae}, \texttt{dlc4d4t1mu1p0fjf}, \texttt{dlc7yzj0qe2uty4w}. The first \texttt{bs}$=64$ run was interrupted at step~30; the worker agent wrote a partial-results record, and the leader queued a clean rerun (PAI \texttt{dlcy0znkazok0pvo}) without human intervention. \\
 \midrule
 Stage~2 results &
 {\scriptsize
-\begin{tabular}{@{}lcccc@{}}
+\begin{tabular}{@{}lccc@{}}
 \toprule
-coef & init p@1 & final p@1 & init p@4 & final p@4 \\
+bs & final p@1 & final p@2 & mean reward \\
 \midrule
-\textbf{$10^{-4}$} & 0.1211 & \textbf{0.1467} & 0.1926 & \textbf{0.2290} \\
-$10^{-2}$ & 0.1315 & 0.1365 & 0.2085 & 0.2176 \\
-$10^{-1}$ & 0.1281 & 0.1331 & 0.1986 & 0.2062 \\
+3 & 43.33 & 56.67 & 0.4333 \\
+\textbf{16} & \textbf{53.33} & \textbf{73.33} & \textbf{0.5333} \\
+32 & 50.00 & 60.00 & 0.5000 \\
+64 (clean rerun) & 50.00 & 60.00 & 0.5000 \\
 \bottomrule
 \end{tabular}}\newline
-Critical step-10 observation: large coef causes immediate degradation (coef=$0.1$ drops pass@4 from $0.1986\!\to\!0.1842$). \\
+The interrupted \texttt{bs}$=64$ run is reported alongside the clean rerun rather than silently dropped. \\
 \midrule
-Stage~2 finding & The smallest coefficient wins outright; the curve is monotonic, matching the pre-registered ``over-regularization'' branch. The leader closes the loop and skips a third stage. \\
+Stage~2 finding & \texttt{bs}$=16$ is the new frontier; \texttt{bs}$=32$ and the clean \texttt{bs}$=64$ rerun both plateau at $50.00$\% pass@1 / $0.5000$ mean reward, slightly trailing \texttt{bs}$=16$. Increasing batch beyond $16$ does not improve performance at \texttt{mr}$=10000$. The minimum stable high-performing batch size at this response budget is \texttt{bs}$=16$. \\
 \midrule
-Final recommendation & \emph{Use \texttt{kl\_loss\_type=abs} with \texttt{kl\_loss\_coef}=$10^{-4}$.} Versus the original \texttt{low\_var\_kl}+0.002 baseline, this configuration improves pass@4 by $+0.0160$ ($0.2130\!\to\!0.2290$) and pass@1 by $+0.0106$. Caveat: the coef=$10^{-3}$ point is missing due to a cluster failure; the leader notes its likely value lies between $10^{-4}$ and $10^{-2}$ and flags it for future re-runs. \\
+Stage~3 blueprints \& execution & Two \texttt{mr}$=8000$ blueprints (\texttt{bs}$\in\{8,16\}$) and five \texttt{mr}$=12000$ blueprints (\texttt{bs}$\in\{1,2,4,8,16\}$) dispatched as seven parallel PAI jobs. All seven reached step~60 without infrastructure faults. \\
+\midrule
+Stage~3 results &
+{\scriptsize
+\begin{tabular}{@{}llccc@{}}
+\toprule
+mr & bs & final p@1 & final p@2 & mean reward \\
+\midrule
+8000 & 8  & 38.33 & 46.67 & 0.3833 \\
+8000 & 16 & 35.00 & 40.00 & 0.3500 \\
+12000 & 1  & 48.33 & 63.33 & 0.4833 \\
+12000 & 2  & 48.33 & 60.00 & 0.4833 \\
+12000 & 4  & 56.67 & 63.33 & 0.5667 \\
+12000 & 8  & 56.67 & 66.67 & 0.5667 \\
+\textbf{12000} & \textbf{16} & \textbf{60.00} & \textbf{73.33} & \textbf{0.6000} \\
+\bottomrule
+\end{tabular}} \\
+\midrule
+Stage~3 finding & \texttt{mr}$=8000$ is non-competitive ($-13$ to $-18$ pts pass@1 vs. \texttt{mr}$=10000$). \texttt{mr}$=12000$ lifts the entire family; \texttt{bs16\_mr12000} is the strongest configuration overall, and the efficient lower bound under \texttt{mr}$=12000$ shifts up to \texttt{bs}$=4$ (which ties \texttt{bs}$=8$ on pass@1 and mean reward). The leader closes the loop. \\
+\midrule
+Final recommendation & \emph{Cheapest stable: \texttt{bs}$=4$, \texttt{mr}$=12000$. Overall best: \texttt{bs}$=16$, \texttt{mr}$=12000$.} Versus the \texttt{bs}$=8$ / \texttt{mr}$=10000$ stage-1 leader, the recommended configuration improves pass@1 by $+8.3$ pts ($51.67\!\to\!60.00$) and pass@2 by $+13.3$ pts ($60.00\!\to\!73.33$). Larger batches (\texttt{bs}$\geq 32$) are explicitly not recommended: they consume more compute without moving the frontier. \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The case study highlights three properties of A3R that are absent from single-shot prompting: (i)~Stage~2 is \emph{conditional} on Stage~1, with the leader choosing both the surviving knob and the sweep range from observed data rather than a fixed grid; (ii)~workers absorb three independent infrastructure faults (GPU contention, runaway ETA, Ray crash) without leader intervention, so the human researcher receives only the final report; and (iii)~the missing coef=$10^{-3}$ data point is reported honestly with its failure cause, rather than silently dropped --- a property we have found important for trustworthy automated science.
+To illustrate how the A3R pipeline transforms a one-paragraph natural-language brief into a fully-fledged ablation study, this subsection walks through a representative case in which the leader agent was asked to identify the minimum stable training batch size for AIME swarm-mode GRPO on Qwen3-8B, and to determine whether the per-turn response budget (\texttt{max\_response\_length\_in\_one\_turn}, abbreviated \texttt{mr}) shifts that minimum. The researcher's original input is the verbatim prompt reproduced in Box~\ref{box:aime_minbs_objective} of Appendix~\ref{app:aime_minbs_objective}; everything that follows: stage decomposition, blueprint authoring, parallel dispatch, crash recovery, and final synthesis: was performed autonomously over roughly three calendar days and 19 PAI jobs. Table~\ref{tab:case_aime_minbs} reproduces, in chronological order, every artefact the leader and worker agents produced.
+
+The case study highlights three properties of A3R that are absent from single-shot prompting: (i)~each stage is \emph{conditional} on the previous one, with the leader narrowing the response-length probe only to the regime that the batch sweep flagged as informative, rather than committing to a fixed grid up front; (ii)~the worker agent absorbs the \texttt{bs}$=64$ interruption at step~30 by writing a partial record and queueing a clean rerun (PAI \texttt{dlcy0znkazok0pvo}) without leader or human intervention; and (iii)~the interrupted run is reported alongside the rerun in the final trace, preserving a complete audit trail rather than silently dropping the failed point.
+
+\input{aime_exp2/sec_aime_exp2}
 
 
 

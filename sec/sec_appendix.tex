@@ -69,3 +69,52 @@ The practitioner supplies this single prompt to the coding assistant; all datase
     \end{itemize}
 \end{itemize}
 \end{tcolorbox}
+
+
+\section{AIME Minimum-Stable-Batch-Size Research Objective}
+\label{app:aime_minbs_objective}
+
+Box~\ref{box:aime_minbs_objective} reproduces the verbatim research objective handed to the AgentJet Alpha Auto-Research (A3R) module for the case study in Section~\ref{sec:auto_research} (Table~\ref{tab:case_aime_minbs}) and the standalone analysis in Section~\ref{sec:aime_minbs}. A3R received only the goal sentence and the constraint list; everything that followed (stage decomposition, blueprint authoring, parallel dispatch, crash recovery, and final synthesis) was executed autonomously.
+
+\begin{tcolorbox}[
+    colback=gray!5,
+    colframe=black!60,
+    boxrule=0.5pt,
+    arc=2pt,
+    left=6pt, right=6pt, top=4pt, bottom=4pt,
+    title={\textbf{Original research objective (delivered verbatim to the auto-research agent)}},
+    fonttitle=\small,
+    label={box:aime_minbs_objective},
+]
+\small
+\textbf{Goal.} Find the minimum \texttt{batch\_size} that still trains the AIME
+agent efficiently (\texttt{batch\_size} from $1$ to $64$), and determine whether
+\texttt{max\_response\_length\_in\_one\_turn} influences that value.
+
+\smallskip
+\textbf{Constraints.}
+\begin{itemize}[leftmargin=*, topsep=0pt, itemsep=0pt]
+    \item Base code project directory: \texttt{agentjet\_codebase}.
+    \item Reference tutorial: \texttt{agentjet\_codebase/tutorial/opencode\_build\_aime}.
+    \item Create new swarm training clients under
+        \texttt{agentjet\_codebase/tutorial/opencode\_build\_aime/auto\_research/}.
+    \item Model: \texttt{/mnt/data\_cpfs/xielipeng.xlp/models/Qwen3-8B}.
+    \item Python interpreter: \texttt{agentjet\_codebase/.venv/bin/python}.
+    \item Max \texttt{total\_training\_steps}: $60$.
+    \item $8$ GPUs per experiment.
+    \item \texttt{PPO\_EPOCH}$=1$, \texttt{MINI\_BATCH\_NUM}$=1$.
+\end{itemize}
+\end{tcolorbox}
+
+\paragraph{Verl configuration mapping.}
+The auto-research agent translates the high-level \texttt{ajet} hyperparameters listed above into the underlying verl trainer configuration via the JSONC mapping at \texttt{ajet/default\_config/verl/config\_auto\_convertion\_verl.jsonc}. The mapping is reproduced in Listing~\ref{lst:ajet_verl_mapping} below; A3R relies on it to fill out per-experiment YAMLs without the researcher needing to know verl's internal field names. Notably, \texttt{ajet.trainer\_common.mini\_batch\_num} maps to \texttt{actor\_rollout\_ref.actor.override\_ppo\_mini\_batch\_num}, \texttt{ajet.trainer\_common.ppo\_epochs} maps to \texttt{actor\_rollout\_ref.actor.ppo\_epochs}, and \texttt{ajet.data.train\_batch\_size} / \texttt{ajet.data.max\_response\_length} map directly to the \texttt{data.*} keys, so the constraints in the box above translate into a small, well-localized YAML diff per experiment.
+
+\begin{figure}[h]
+\centering
+\begin{minipage}{0.95\linewidth}
+\scriptsize
+\verbatiminput{agentjet_sourcecode_and_docs/ajet/default_config/verl/config_auto_convertion_verl.jsonc}
+\end{minipage}
+\caption{\texttt{ajet/default\_config/verl/config\_auto\_convertion\_verl.jsonc}: the mapping from \texttt{ajet} hyperparameter names (used in the research objective and blueprints) to verl trainer configuration paths.}
+\label{lst:ajet_verl_mapping}
+\end{figure}

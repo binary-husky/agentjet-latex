@@ -1,0 +1,27 @@
+\subsection{Multi-Task Cocktail Training}
+\label{sec:cocktail-training}
+
+A central promise of AgentJet's swarm architecture is that a single trainable model can be jointly optimized over a heterogeneous mixture of agentic tasks, a paradigm we call \emph{cocktail training}.
+Each task brings its own runtime: AppWorld requires a containerized execution backend with stateful application APIs, while AIME mathematical reasoning only needs a lightweight verifier.
+In a monolithic trainer the two stacks would have to coexist inside the same process, causing dependency conflicts and unstable rollouts.
+AgentJet sidesteps this entirely: the AppWorld and AIME swarm clients run in separate environments and stream rollouts to a shared swarm server, which performs unified policy gradient updates over the mixed batch.
+
+In this experiment we train a single LoRA adapter on Qwen2.5-7B-Instruct with two task clients connected to one swarm server.
+Each training step consumes a batch of 64 trajectories per task.
+We compare the joint cocktail run against two separate single-task runs that use the same hyper-parameters and the same per-step batch size, run on identical hardware.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\linewidth]{fig/cocktail_vs_separate.pdf}
+\caption{Per-step training reward on AIME (left) and AppWorld (right), comparing cocktail joint training (red) against separate single-task training (blue). Thin lines show raw step rewards; thick lines show a 5-step rolling average. Both regimes share the same model, optimizer, and per-task batch size of 64 trajectories.}
+\label{fig:cocktail_vs_separate}
+\end{figure}
+
+Figure~\ref{fig:cocktail_vs_separate} summarizes the result.
+On AIME, the two regimes track each other closely: by step~65 both reach a mean reward of roughly $0.42$--$0.45$, with the separate run holding a small but consistent margin.
+On AppWorld the gap is more pronounced: the separate run climbs to $\approx 0.65$ while the cocktail run plateaus around $0.55$.
+This asymmetric tax is consistent with the intuition that AppWorld requires longer, tool-using trajectories whose gradients are more easily diluted when mixed with shorter, single-shot AIME rollouts.
+Crucially, despite this dilution, the cocktail run still produces a non-trivial improvement on \emph{both} tasks from a single optimization run, with no environment-isolation engineering on the user side. Such a setup is, in our experience, impractical to reproduce inside a monolithic single-process trainer.
+
+These results validate cocktail training as a usable point in the design space: it trades a few points of per-task performance for a single model that improves on every task in the mixture, and it does so without forcing the user to merge incompatible runtime stacks.
+We expect that better mixing schedules and per-task loss weighting will close most of the remaining gap; we leave a systematic study to future work.

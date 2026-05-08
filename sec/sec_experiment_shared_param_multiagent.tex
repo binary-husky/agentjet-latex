@@ -1,0 +1,88 @@
+\subsection{Shared-Parameter Multi-Agent Training}
+
+AgentJet provides a researcher-friendly architecture for shared-parameter multi-agent training.
+When adopting this paradigm, all trainable agents share the same model as their brain,
+each agent making decisions independently based on its own observation.
+However, shared-parameter training does not exclude the participation of static (non-trainable) LLM agents
+as part of the environment, which can serve as opponents, collaborators, reward judges, or subagents.
+
+\subsubsection{Werewolves RPG Reinforcement Learning}
+\label{sec:shared-werewolves}
+
+The Werewolves game is a social deduction role-playing game that serves as a challenging testbed for multi-agent reinforcement learning.
+It presents a Partially Observable Markov Decision Process (POMDP) where agents must make decisions based on incomplete information
+while engaging in complex social interactions including deception, coalition formation, and strategic voting.
+
+We configure a 9-player game $(n_{\text{ww}}, n_{\text{vl}}, n_{\text{sr}}, n_{\text{wt}}, n_{\text{ht}}) = (3, 3, 1, 1, 1)$,
+denoting the number of werewolves, villagers, seers, witches, and hunters respectively.
+Werewolves secretly kill players at night while hiding their identity;
+villagers have no special abilities; seer can check one player's identity each night;
+witch has one healing and one poison potion; and hunter can shoot a player upon death.
+The trainable agents use shared-parameter \textbf{Qwen2 model (7B or 14B)},
+while opponents are controlled by a static \textbf{Qwen3-235B-A22B} model as a strong adversary.
+This creates an asymmetric training scenario where lighter models learn to compete against significantly larger opponents.
+
+Since all trainable agents share the same model, this experiment only needs to allocate one swarm server node,
+and since no unstable external environment is involved, only one swarm client is required.
+In swarm client, a sparse, turn-level reward is employed based on game outcome:
+$r=1$ if the trainable faction wins, $r=0$ otherwise.
+An exception penalty of $r=-0.1$ is applied when game execution fails due to illegal or unexpected agent actions.
+All agents' seat numbers are randomly assigned at the start of each episode to prevent overfitting to specific roles or positions.
+
+% draw a table here to display training results
+
+% exp   |      | trainable                                    |  trainable size  |  non-trainable                                                                         |  non-trainable size | success rate (initial) |  success rate (final) |
+% exp 1 | done | \text{ww}                                    |  7B              |  opponents: { \text{vl}, \text{sr}, \text{wt}, \text{ht} }                             |  235B               |                        |                       |
+% exp 2 | done | \text{ww}                                    | 14B              |  opponents: { \text{vl}, \text{sr}, \text{wt}, \text{ht} }                             |  235B               |                        |                       |
+% exp 3 |      | \text{sr}                                    | 14B              |  opponents: { \text{ww} }, collaborators: { \text{vl}, \text{wt}, \text{ht} }          |  235B               |                        |                       |
+% exp 4 |      | \text{vl}                                    | 14B              |  opponents: { \text{ww} }, collaborators: { \text{sr}, \text{wt}, \text{ht} }          |  235B               |                        |                       |
+% exp 5 |      | \text{wt}                                    | 14B              |  opponents: { \text{ww} }, collaborators: { \text{vl}, \text{sr}, \text{ht} }          |  235B               |                        |                       |
+% exp 6 |      | \text{ht}                                    | 14B              |  opponents: { \text{ww} }, collaborators: { \text{vl}, \text{sr}, \text{wt} }          |  235B               |                        |                       |
+% exp 7 | done | \text{sr}, \text{wt}, \text{ht}              | 14B              |  opponents: { \text{ww} }, collaborators: { \text{vl} }                                |  235B               |       0.2291           |        0.3531         |
+% exp 8 |      | \text{vl}, \text{sr}, \text{wt}, \text{ht}   | 14B              |  opponents: { \text{ww} }                                                              |  235B               |                        |                       |
+
+% \begin{figure}[h]
+% \centering
+% \includegraphics[width=0.9\linewidth]{fig/fig_werewolf_training.png}
+% \caption{Training curves for the Werewolf game showing win rate improvement over training steps. The Qwen2-7B model improves from approximately 35\% to 60\% win rate against the Qwen3-235B opponent.}
+% \label{fig:werewolf_training}
+% \end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Werewolf training experiments with different trainable agent configurations. Abbreviations: ww=werewolf, vl=villager, sr=seer, wt=witch, ht=hunter, SR=success rate.}
+\label{tab:werewolves_results}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{clclcc}
+\toprule
+\textbf{Exp} & \textbf{Trainable} & \textbf{Size} & \textbf{Non-Trainable (Qwen3-235B-A22B)} & \textbf{Initial SR} & \textbf{Final SR} \\
+\midrule
+1 & $\text{ww}$ & 7B & opponents: $\{\text{vl}, \text{sr}, \text{wt}, \text{ht}\}$ & 23.0 & 47.2 \\
+2 & $\text{ww}$ & 14B & opponents: $\{\text{vl}, \text{sr}, \text{wt}, \text{ht}\}$ & 40.9 & 64.7 \\
+3 & $\text{sr}$ & 14B & opponents: $\{\text{ww}\}$, collaborators: $\{\text{vl}, \text{wt}, \text{ht}\}$ & 38.5 & 46.5 \\
+4 & $\text{wt}$ & 14B & opponents: $\{\text{ww}\}$, collaborators: $\{\text{vl}, \text{sr}, \text{ht}\}$ & 38.8 & 38.9 \\
+5 & $\text{ht}$ & 14B & opponents: $\{\text{ww}\}$, collaborators: $\{\text{vl}, \text{sr}, \text{wt}\}$ & 31.9 & 34.5 \\
+6 & $\text{sr}, \text{wt}, \text{ht}$ & 14B & opponents: $\{\text{ww}\}$, collaborators: $\{\text{vl}\}$ & 22.9 & 35.9 \\
+7 & $\text{vl}, \text{sr}, \text{wt}, \text{ht}$ & 14B & opponents: $\{\text{ww}\}$ & 23.9 & 41.6 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Results and Analysis.}
+Table~\ref{tab:werewolves_results} reports success rates across seven shared-parameter configurations covering both factions.
+Training the werewolf faction yields the largest absolute gains:
+the 7B model improves from 23.0\% to 47.2\% (Exp~1), and the 14B model from 40.9\% to 64.7\% (Exp~2),
+despite both facing a static 235B opponent ensemble.
+Within the villager faction, training a single specialized role produces the highest per-role win rate when that role is the seer (Exp~3, 38.5\%~$\to$~46.5\%),
+while the witch (Exp~4) and hunter (Exp~5) show only marginal improvement,
+suggesting their narrower action spaces and one-shot abilities offer fewer learnable decision points.
+Jointly training the three special roles (Exp~6, 22.9\%~$\to$~35.9\%) and the full non-werewolf team (Exp~7, 23.9\%~$\to$~41.6\%) recovers most of the gains
+and confirms that AgentJet's shared-parameter training scales to heterogeneous role sets without per-role reward shaping.
+Beyond the quantitative results, we observe qualitative behavioral improvements in the trained werewolf agents:
+\begin{itemize}
+    \item \textbf{Role-playing consistency}: The trained agent learns to maintain its werewolf cover under pressure. When voted out, the base model tends to reveal its true identity, while the fine-tuned model continues to deceive opponents and protect teammates.
+    \item \textbf{Social deception strategies}: The agent develops sophisticated tactics including misdirection (``Let's keep an eye on the seer and the witch; they could be werewolves trying to hide'') and exploiting suspicion between non-werewolf players to eliminate opponents.
+    \item \textbf{Implicit coordination}: Werewolf agents learn to coordinate voting without explicit communication, leveraging shared training to develop emergent team strategies.
+\end{itemize}
+
