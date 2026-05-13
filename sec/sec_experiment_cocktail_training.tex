@@ -6,22 +6,31 @@ Each task brings its own runtime: AppWorld requires a containerized execution ba
 In a monolithic trainer the two stacks would have to coexist inside the same process, causing dependency conflicts and unstable rollouts.
 AgentJet sidesteps this entirely: the AppWorld and AIME swarm clients run in separate environments and stream rollouts to a shared swarm server, which performs unified policy gradient updates over the mixed batch.
 
-In this experiment we train a single LoRA adapter on Qwen2.5-7B-Instruct with two task clients connected to one swarm server.
-Each training step consumes a batch of 64 trajectories per task.
-We compare the joint cocktail run against two separate single-task runs that use the same hyper-parameters and the same per-step batch size, run on identical hardware.
+In this experiment we train Qwen2.5-14B-Instruct with GRPO on a single 8-GPU node. The cocktail run attaches two swarm clients (AppWorld and AIME) to one swarm server, with a per-step batch size of 64 trajectories and GRPO group size 4. We compare it against two separate single-task runs that share the same model, optimizer, batch size, and hardware.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.98\linewidth]{fig/cocktail_vs_separate.pdf}
-\caption{Per-step training reward on AIME (left) and AppWorld (right), comparing cocktail joint training (red) against separate single-task training (blue). Thin lines show raw step rewards; thick lines show a 5-step rolling average. Both regimes share the same model, optimizer, and per-task batch size of 64 trajectories.}
+\caption{Per-step training reward on AIME (left) and AppWorld (right), comparing cocktail joint training (red) against separate single-task training (blue). Thin lines show raw step rewards; thick lines show a 5-step rolling average. Both regimes use Qwen2.5-14B-Instruct with GRPO, batch size 64, on the same 8-GPU node.}
 \label{fig:cocktail_vs_separate}
 \end{figure}
 
 Figure~\ref{fig:cocktail_vs_separate} summarizes the result.
-On AIME, the two regimes track each other closely: by step~65 both reach a mean reward of roughly $0.42$--$0.45$, with the separate run holding a small but consistent margin.
-On AppWorld the gap is more pronounced: the separate run climbs to $\approx 0.65$ while the cocktail run plateaus around $0.55$.
+On AIME, the two regimes track each other closely, with the separate run holding a small but consistent margin by step~65.
+On AppWorld the gap is more pronounced: the separate run reaches a higher mean reward than the cocktail run over the same number of optimizer steps.
 This asymmetric tax is consistent with the intuition that AppWorld requires longer, tool-using trajectories whose gradients are more easily diluted when mixed with shorter, single-shot AIME rollouts.
-Crucially, despite this dilution, the cocktail run still produces a non-trivial improvement on \emph{both} tasks from a single optimization run, with no environment-isolation engineering on the user side. Such a setup is, in our experience, impractical to reproduce inside a monolithic single-process trainer.
+We do not claim that cocktail training matches separate training on a per-task basis. On any single benchmark in isolation, a dedicated specialist run remains the stronger choice, and the curves should be read with that asymmetry in mind.
 
-These results validate cocktail training as a usable point in the design space: it trades a few points of per-task performance for a single model that improves on every task in the mixture, and it does so without forcing the user to merge incompatible runtime stacks.
-We expect that better mixing schedules and per-task loss weighting will close most of the remaining gap; we leave a systematic study to future work.
+The value of cocktail training lies elsewhere.
+First, it produces \emph{one} model that is competent across the entire task mixture rather than a separate specialist per benchmark. Because the model is exposed within a single optimization to qualitatively different reasoning regimes (long-horizon tool use in AppWorld, short-horizon symbolic reasoning in AIME), it must maintain a shared representation that supports both, which we expect to translate into better cross-task generalization than a specialist that has only ever seen one regime.
+Second, it substantially reduces overall training cost.
+Producing $N$ specialists requires $N$ independent training campaigns, each paying its own warmup, optimizer state, and rollout-cluster setup; cocktail training amortizes all of these across one shared run on one shared model copy. Adding a task increases per-step rollout volume but does not multiply the run count, the GPU-time footprint, or the engineering overhead.
+We therefore recommend cocktail training when the goal is a single deployable generalist at low marginal cost per added task, and reserve separate single-task training for cases where squeezing out the last few points on a specific benchmark is the explicit objective.
+
+A common recipe for building a single multi-skill model is the two-stage \emph{on-policy distillation} (OPD) pipeline: first, train a separate specialist model for each task with RL; then, distill all specialists into one student by sampling trajectories on-policy from the student and matching each specialist's per-token distribution on its respective task.
+OPD is effective but expensive: it requires $N+1$ training runs for $N$ tasks, $N$ teacher checkpoints kept resident for sampling, and a careful gating mechanism to route each student rollout to the right teacher.
+Cocktail training, as enabled by the AgentJet swarm, offers an alternative that collapses this pipeline into a single run.
+Instead of distilling skills back together after the fact, the swarm server receives on-policy rollouts from every task client simultaneously and applies a unified policy gradient update over the mixed batch.
+There is no teacher, no second stage, and no routing logic; the only ``mixing'' decision is the relative rollout budget per client, which is controlled directly by the per-client batch configuration.
+Crucially, the goal cocktail training optimizes for is the same goal OPD targets: a single multi-skill model. The trade-off is different, however. Cocktail training accepts a per-task gap relative to dedicated specialists in exchange for skipping the specialist-training and distillation stages entirely, removing $N$ teacher checkpoints and the associated routing logic from the pipeline.
+We view the two approaches as complementary: OPD remains attractive when strong specialists already exist, or when tasks demand teacher supervision beyond reward signals, while cocktail training is preferable when one wishes to obtain a multi-skill generalist from scratch in a single training campaign with bounded total compute.

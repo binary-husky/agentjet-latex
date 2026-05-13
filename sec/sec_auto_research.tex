@@ -99,7 +99,7 @@ The blue curves in Figure~\ref{fig:spy_game_rl_compare} show the patched run ove
 
 
 \begin{figure}[htbp]
-\centerline{\includegraphics[width=\linewidth]{fig/fig_auto_research_architecture.jpg}}
+\centerline{\includegraphics[width=\linewidth]{fig_group_3/032d1b87-caf1-448b-b469-a22480d97687.png}}
 \caption{AgentJet Alpha Auto Research (A3R) pipeline.}
 \label{fig:auto_research_architecture}
 \end{figure}
@@ -244,7 +244,9 @@ Benefiting from these guardrails, each shell step the agent issues is less likel
 
 \subsubsection{Research Case Studies}
 
-\newpage
+To illustrate how the A3R pipeline transforms a one-paragraph natural-language brief into a fully-fledged ablation study, this subsection walks through a representative case in which the leader agent was asked to identify the minimum stable training batch size for AIME swarm-mode GRPO on Qwen3-8B, and to determine whether the per-turn response budget (\texttt{max\_response\_length\_in\_one\_turn}, abbreviated \texttt{mr}) shifts that minimum. The researcher's original input is the verbatim prompt reproduced in Box~\ref{box:aime_minbs_objective} of Appendix~\ref{app:aime_minbs_objective}; everything that follows: stage decomposition, blueprint authoring, parallel dispatch, crash recovery, and final synthesis: was performed autonomously over roughly three calendar days and 19 PAI jobs. Table~\ref{tab:case_aime_minbs} reproduces, in chronological order, every artefact the leader and worker agents produced.
+
+The case study highlights three properties of A3R that are absent from single-shot prompting: (i)~each stage is \emph{conditional} on the previous one, with the leader narrowing the response-length probe only to the regime that the batch sweep flagged as informative, rather than committing to a fixed grid up front; (ii)~the worker agent absorbs the \texttt{bs}$=64$ interruption at step~30 by writing a partial record and queueing a clean rerun (PAI \texttt{dlcy0znkazok0pvo}) without leader or human intervention; and (iii)~the interrupted run is reported alongside the rerun in the final trace, preserving a complete audit trail rather than silently dropping the failed point.
 
 \begin{table}[H]
 \centering
@@ -320,10 +322,6 @@ Final recommendation & \emph{Cheapest stable: \texttt{bs}$=4$, \texttt{mr}$=1200
 \bottomrule
 \end{tabular}
 \end{table}
-
-To illustrate how the A3R pipeline transforms a one-paragraph natural-language brief into a fully-fledged ablation study, this subsection walks through a representative case in which the leader agent was asked to identify the minimum stable training batch size for AIME swarm-mode GRPO on Qwen3-8B, and to determine whether the per-turn response budget (\texttt{max\_response\_length\_in\_one\_turn}, abbreviated \texttt{mr}) shifts that minimum. The researcher's original input is the verbatim prompt reproduced in Box~\ref{box:aime_minbs_objective} of Appendix~\ref{app:aime_minbs_objective}; everything that follows: stage decomposition, blueprint authoring, parallel dispatch, crash recovery, and final synthesis: was performed autonomously over roughly three calendar days and 19 PAI jobs. Table~\ref{tab:case_aime_minbs} reproduces, in chronological order, every artefact the leader and worker agents produced.
-
-The case study highlights three properties of A3R that are absent from single-shot prompting: (i)~each stage is \emph{conditional} on the previous one, with the leader narrowing the response-length probe only to the regime that the batch sweep flagged as informative, rather than committing to a fixed grid up front; (ii)~the worker agent absorbs the \texttt{bs}$=64$ interruption at step~30 by writing a partial record and queueing a clean rerun (PAI \texttt{dlcy0znkazok0pvo}) without leader or human intervention; and (iii)~the interrupted run is reported alongside the rerun in the final trace, preserving a complete audit trail rather than silently dropping the failed point.
 
 \input{aime_exp2/sec_aime_exp2}
 

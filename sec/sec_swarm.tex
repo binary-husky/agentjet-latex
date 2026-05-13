@@ -34,12 +34,6 @@ AgentJet enables rapid iteration on agent code and reward functions without term
 
 This contrasts sharply with traditional frameworks where code changes require full training pipeline restarts including model loading (tens of seconds to minutes) and vLLM initialization, resulting in 5-10 minute iteration cycles. With AgentJet, developers can debug agent behaviors in seconds rather than minutes, enabling an iterative development workflow similar to traditional software engineering.
 
-\begin{figure}[htbp]
-\centerline{\includegraphics[width=0.9\linewidth]{fig/fig5_debugging.png}}
-\caption{Hot-swap debugging workflow: Modify code, restart client, continue training.}
-\label{fig:debugging}
-\end{figure}
-
 \subsection{Multi-Model Multi-Agent RL}
 
 Traditional frameworks assume all agents share a single trainable model (parameter sharing). AgentJet removes this constraint, enabling true heterogeneous multi-agent reinforcement learning:
