@@ -13,7 +13,7 @@ AgentJet has a unique swarm architecture, in which multiple nodes join togather 
 
 \begin{figure}[htbp]
 \centerline{\includegraphics[width=\linewidth]{fig_group_2/swarm_academic_paper-crop.pdf}}
-\caption{AgentJet swarm training architecture. The swarm servers (training nodes) host model weights on GPU clusters, while the swarm clients (sampling nodes) execute agent workflows and collect reinforcement learning training trajectories. The swarm network is formed dynamically as clients join and leave, enabling fault-tolerant operation, hot-swap debugging, and multi-model training.}
+\caption{AgentJet swarm training architecture. The swarm servers (optimizer nodes) host model weights on GPU clusters, while the swarm clients (sampling nodes) execute agent workflows and collect reinforcement learning training trajectories. The swarm network is formed dynamically as clients join and leave, enabling fault-tolerant operation, hot-swap debugging, and multi-model training.}
 \label{fig:system_arch}
 \end{figure}
 
@@ -24,7 +24,7 @@ The majority of existing agentic RL frameworks rest on two implicit coupling ass
 As illustrated in Figure~\ref{fig:system_arch}, AgentJet employs a swarm-based training architecture orchestrated through two types of nodes, which can be deployed across one or multiple hardware devices, and which may join or leave the swarm at any time:
 
 \begin{itemize}
-    \item \textbf{Swarm Server Nodes (Training Nodes).} Each server node is a training engine running on a GPU server or cluster. Server nodes execute LLM policy gradient updates, host vLLM/SGLang inference APIs with automatic context tracking, and manage episode lifecycles. Multiple server nodes can operate concurrently, each serving and training a distinct model (e.g., Qwen3-32B and Qwen3-14B), enabling non-shared-parameter multi-agent training. Our current server node implementation is verl-based for best competibility for most RL algorithms.
+    \item \textbf{Swarm Server Nodes (Optimizer Nodes).} Each server node is a training engine running on a GPU server or cluster. Server nodes execute LLM policy gradient updates, host vLLM/SGLang inference APIs with automatic context tracking, and manage episode lifecycles. Multiple server nodes can operate concurrently, each serving and training a distinct model (e.g., Qwen3-32B and Qwen3-14B), enabling non-shared-parameter multi-agent training. Our current server node implementation is verl-based for best competibility for most RL algorithms.
 
     \item \textbf{Swarm Client Nodes (Sampling Nodes).} Client nodes are lightweight, CPU-only processes that can run on any device, including workstations, laptops, or the same machines hosting servers. Each client executes arbitrary agent workflows, reads datasets, runs agent loops, computes task-specific rewards. As clients interact with the server's inference API, the server transparently captures all context for training. Moreover, all clients are fully authorized to manipute all server nodes to update training configurations, terminate or restart training, and fetch training progress. Meanwhile, clients nodes can always safely restart, and re-join the training network without affecting the overall training process.
 \end{itemize}
@@ -67,36 +67,42 @@ The independence of swarm clients is equally consequential. Because each client 
 \end{figure}
 
 % 引子：本节将按两个阶段介绍交互流程
-In AgentJet, the reinforcement learning procedure is conceptually identical to all other RL frameworks, nevertheless, AgentJet makes it more simple, flexible, scalable and easy to understand by leveraging a swarm architecture.
-The process consists of two phases: network establishment and iterative episode execution.
+In AgentJet, the reinforcement learning procedure is conceptually similar to any other RL frameworks. AgentJet makes it more simple, flexible, scalable and easy to understand by leveraging a swarm architecture.
+The RL process in AgentJet consists of two phases: training network setup and episodic trajectory rollout.
 
 % 第一阶段：网络建立
 \paragraph{(1) Setting up swarm servers.}
-The swarm servers are the anchor points in the RL training swarm network.
-When initialized, each swarm server will start from scratch, without loading any training parameters or models, only claim an address in the network and tag itself as an \texttt{Offline} node, waiting to be waken by one of the swarm client with training configuration and booting instruction.
+The swarm servers carry models and model optimizers in the RL training swarm network.
+When initialized, each swarm server will start from scratch (without loading any training parameters or LLM models), and only claim an address to register itself in the swarm network, waiting to be waken by one of the swarm client with training configuration and booting instruction.
 
-\paragraph{(2) Connecting swarm clients to the swarm.}
-To initiate training, a set of swarm clients is required to collect agent trajectories by executing agents using the LLM designated for training.
-The number of swarm clients, as well as the devices on which they operate, is unrestricted.
-When multiple swarm clients coexist,
-it is essential to ensure that exactly one assumes the role of the global commander, which is responsible for activating and deactivating swarm servers and synchronizing training parameters.
+\paragraph{(2) Connecting swarm clients.}
+Swarm clients are agent runners and RL trajectory generators that collect agent trajectories by executing agents using the LLM designated for training.
+A swarm can include an arbitrary number of swarm clients, ranging from a single client to many, running on any set of devices and operation systems.
+In either case, exactly one swarm client must act as the global commander, which activates and deactivates swarm servers and synchronizes training parameters.
 Once the training parameters have been delivered to the swarm servers, the swarm servers enter the \texttt{Booting} phase, and finally, the \texttt{Rolling} phase when all model weights are loaded into memory.
 
 \paragraph{(3) Collecting trajectories.}
-The training begins from this phase, in which swarm servers provide an OpenAI-compatible inference API for the swarm clients to execute their agent episodes, and transparently capture all context and trajectories for reinforcement learning.
+Reinforcement learning starts from this phase, wherein swarm servers expose an OpenAI-compatible inference API for swarm clients to execute agent episodes (i.e., agent loops or agent workflows in the context of agent development), while transparently capturing all context and trajectories for subsequent policy training.
+To begin an episode, a swarm client node must first communicate with server nodes to claim the required resources. Upon approval, the swarm server creates an internal context tracker bound to the episode to record all agent LLM requests.
+In most deployment scenarios, each node in the swarm must handle multiple episodes concurrently; to prevent conflicts, each agent must invoke the swarm server using a dedicated \texttt{BaseUrl} and \texttt{ApiKey} encoded with a unique episode identifier.
+An episode may be aborted if it is deemed detrimental or if it fails to complete before the negotiated deadline. Upon successful completion, the swarm client must submit the episode reward to the swarm server(s), after which the episode trajectory is admitted into the \textbf{sample pools} of swarm servers.
 
-During this process, multiple episodes will be running simutainously inside each swarm clients, thus, every episode is assign with different BaseUrls and ApiKeys to avoid conflicts. At any moment during the episode execution, we can choose to abort the episode and let the swarm servers forget it if we decide the epsiode is harmful for policy training, or, we can assign reward for agent's episode performance and let its trajectory enter the swarm servers' \textbf{sample pools}.
+\paragraph{(4) Optimizing Model.}
+When the sample pool reaches capacity or other predefined conditions are met (refer to Sec.~\label{sec:pool_full}), the swarm server transitions into the \texttt{Weight\_Syncing} phase to optimize the LLM. First, the timeline merging module of AgentJet merges trajectories from the sample pool to reduce redundancy. Second, policy gradient and other loss terms are computed to perform optimizer steps in accordance with the chosen RL algorithm, updating either the full model weights or the LoRA matrix weights. Finally, the swarm server returns to the \texttt{Rolling} phase to resume trajectory collection as described in step (3).
 
-\paragraph{(4) Merging Timelines.}
-When the sample pool is considered full, a swarm server will enter the \texttt{Weight\_Syncing} phase.
-First, within each episode, the trajectories will be merged to reduce redundancy. We consider an LLM request as a \textbf{timeline} composed by ordered messages, in multi .....................
-
-
+\paragraph{(5) Evaluation.}
+One advantage of the swarm architecture is that evaluation tasks can be scheduled at any time and on any node. Training and evaluation can proceed simultaneously; the key distinction is that evaluation episodes must be aborted upon completion to prevent their trajectories from entering the training sample pool.
 
 
-% episode汇聚后引出五种训练触发策略
-\paragraph{Sample Collection and Training Trigger.}
-As episodes complete, the server accumulates them in a \emph{replay buffer} organized by task identity. Let $\mathcal{B} = \{(t_i, \mathcal{E}_i)\}$ denote the buffer, where $t_i$ is a unique task identifier and $\mathcal{E}_i = \{e_i^1, \dots, e_i^{|\mathcal{E}_i|}\}$ is the set of completed episodes for task $t_i$, each with reward $r_i^j$. Let $B$ denote the batch size and $N$ the number of rollout repeats per task. AgentJet provides five collection strategies, organized into two groups: \emph{local aggregation criteria} (C1--C3), which decide when a single swarm server has gathered enough samples to update, and \emph{cross-client agreement policies} (C4--C5), which decide how multiple active swarm clients coordinate to commit a policy update.
+
+\subsection{Episode Batching}
+\label{sec:pool_full}
+
+Most traditional RL frameworks adopt pre-scheduled batching behavior, assuming the batch size and task composition is frozen during the entire training process.
+In DAPO~\citep{yu2025dapo}, authors propose the dynamic sampling method to filter out samples with zero advantage results, the great patch is made to fight against the pre-scheduled batching behavior.
+Benefiting from the swarm architecture, AgentJet allows 5 ways to control sample batching, making it unprecedently easy to blend samples and promote efficiency.
+
+As the episodes complete, the server accumulates them in sample pool organized by task identity. Let $\mathcal{B} = \{(t_i, \mathcal{E}_i)\}$ denote the buffer, where $t_i$ is a unique task identifier and $\mathcal{E}_i = \{e_i^1, \dots, e_i^{|\mathcal{E}_i|}\}$ is the set of completed episodes for task $t_i$, each with reward $r_i^j$. Let $B$ denote the batch size and $N$ the number of rollout repeats per task. AgentJet provides five collection strategies, organized into two groups: \emph{local aggregation criteria} (C1--C3), which decide when a single swarm server has gathered enough samples to update, and \emph{cross-client agreement policies} (C4--C5), which decide how multiple active swarm clients coordinate to commit a policy update.
 
 \begin{itemize}
     \item \textbf{C1 -- Episode-count mode.} Let $N_c = \sum_{i} |\mathcal{E}_i|$ be the number of completed episodes. Training triggers when $N_c \geq B \times N$. This maximizes collection throughput but does not guarantee task diversity.
