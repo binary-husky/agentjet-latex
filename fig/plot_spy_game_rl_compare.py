@@ -68,8 +68,8 @@ sns.set_theme(
 )
 
 COLORS = {
-    LABEL_NO_INT: "#A23B3B",  # wine red — the buggy / hacked run
-    LABEL_PATCH:  "#2E5A88",  # deep blue — the patched run
+    LABEL_NO_INT: "#4878d0",  # muted blue   — the buggy / hacked run
+    LABEL_PATCH:  "#ee854a",  # muted orange — the patched run
 }
 
 panels = [

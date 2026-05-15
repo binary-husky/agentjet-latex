@@ -4,8 +4,28 @@
 
 For less sophisticated RL tasks, AgentJet demonstrate higher training efficiency, stability, and flexibility.
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\linewidth]{fig/fig_timeline_merging.pdf}
+\caption{Effect of timeline merging on a multi-turn AppWorld swarm RL task
+(first 25 training steps; two runs identical except for the merging switch).
+Left: real reward; center: LLM calls per step; right: actor-update
+wall-clock time. The reward and call-count curves track each other closely
+while the actor-update time is reduced by 6.25$\times$ on average, so the
+large speedup comes at no cost to training quality.}
+\label{fig:timeline_merging}
+\end{figure}
+
 \begin{itemize}
-\item Fully automated and configurable timeline merging. As illustated in ... wall clock training time performance before/after enabling timeline merging ...
+\item \textbf{Fully automated and configurable timeline merging.}
+AgentJet automatically consolidates the redundant context that accumulates
+across multi-turn agent rollouts (Section~\ref{sec:timeline_merging}),
+requiring no change to the task, model, or learning algorithm.
+Figure~\ref{fig:timeline_merging} compares two otherwise identical AppWorld swarm RL experiments over the first 25 training steps, one with timeline merging disabled and one with it enabled.
+AppWorld~\citep{trivedi2024appworld} is an interactive coding benchmark in which an agent completes everyday digital tasks (e.g., managing email and music) by issuing multi-turn API calls against a high-fidelity simulated world of nine apps and roughly 450 APIs.
+The real-reward curves overlap closely and the per-step LLM-call counts stay comparable ($11.4 \pm 0.7$ versus $12.6 \pm 1.0$), confirming that merging preserves training quality and agent behavior;
+meanwhile, the average per-step actor-update wall time falls from $2160 \pm 171$\,s to $346 \pm 13$\,s, a 6.25$\times$ speedup.
+
 \item \textbf{Performance stability and consistency across versions.}
 As shown in Figure~\ref{fig:benchmark_stability}, the continuous-benchmarking
 experiment\footnote{\url{https://benchmark-report.agent-matrix.com/get_test_result_efficient}} re-runs a fixed suite of multi-turn RL tasks regularly for important versions.
@@ -21,7 +41,7 @@ AgentJet git commits (columns, sorted by commit date). These baselines are perfo
 \label{fig:benchmark_stability}
 \end{figure}
 
-\item Easily transfer between agent framworks. As displayed in ... experiments figure that displaying gsm8k experiments in langchain, openai sdk, agentscope, raw http ...
+\item Easily transfer between agent framworks. As displayed in ... experiments figure that displaying gsm8k experiments in langchain, openai sdk, agentscope, raw http ... waiting results ...
 
 \end{itemize}
 
