@@ -1,7 +1,5 @@
 \subsection{Regular Multi-Turn training}
 
-% https://benchmark-report.agent-matrix.com/get_test_result_efficient
-
 For less sophisticated RL tasks, AgentJet demonstrate higher training efficiency, stability, and flexibility.
 
 \begin{figure}[t]
@@ -28,7 +26,7 @@ meanwhile, the average per-step actor-update wall time falls from $2160 \pm 171$
 
 \item \textbf{Performance stability and consistency across versions.}
 As shown in Figure~\ref{fig:benchmark_stability}, the continuous-benchmarking
-experiment\footnote{\url{https://benchmark-report.agent-matrix.com/get_test_result_efficient}} re-runs a fixed suite of multi-turn RL tasks regularly for important versions.
+experiment\footnote{\url{https://benchmark.agentjet.top}} re-runs a fixed suite of multi-turn RL tasks regularly for important versions.
 Each row in Figure~\ref{fig:benchmark_stability} is one benchmark task and
 each column is one git commit (ordered by commit date); the per-step training
 reward curves overlap closely, confirming that algorithmic refactors and infrastructure optimizations do not regress training quality.

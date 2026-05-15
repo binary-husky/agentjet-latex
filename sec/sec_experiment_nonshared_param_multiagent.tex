@@ -40,26 +40,26 @@ Note that we still focus on \textbf{cooperation}, where all trainable models sta
 
 \begin{table}[t]
 \centering
-\caption{Non-shared parameter multi-agent training experiments. Multiple 14B models with LoRA are trained simultaneously, each controlling different roles. Abbreviations: ww=werewolf, vl=villager, sr=seer, wt=witch, ht=hunter, SR=success rate.}
+\caption{Non-shared parameter multi-agent training experiments. Multiple 14B models with LoRA are trained simultaneously, each controlling different roles. Abbreviations: \role{ww}=werewolf, \role{vl}=villager, \role{sr}=seer, \role{wt}=witch, \role{ht}=hunter, SR=success rate.}
 \label{tab:werewolves_multiagent}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{clllcc}
 \toprule
 \textbf{Exp} & \textbf{Trainable Model} & \textbf{Controlled Role} & \textbf{Non-trainable (235B)} & \textbf{Initial SR} & \textbf{Final SR} \\
 \midrule
-\multirow{2}{*}{1} & M1 (14B-LoRA, 4 GPUs) & $\text{ht}, \text{vl}$ & \multirow{2}{*}{opponents: $\{\text{ww}\}$} & \multirow{2}{*}{22.5} & \multirow{2}{*}{30.5} \\
-                   & M2 (14B-LoRA, 4 GPUs) & $\text{wt}, \text{sr}$ & & & \\
+\multirow{2}{*}{1} & M1 (14B-LoRA, 4 GPUs) & \role{ht}, \role{vl} & \multirow{2}{*}{opponents: \{\role{ww}\}} & \multirow{2}{*}{22.5} & \multirow{2}{*}{30.5} \\
+                   & M2 (14B-LoRA, 4 GPUs) & \role{wt}, \role{sr} & & & \\
 \midrule
-\multirow{3}{*}{2} & M1 (14B-LoRA, 3 GPUs) & $\text{vl}$ & \multirow{3}{*}{opponents: $\{\text{ww}\}$} & \multirow{3}{*}{22.0} & \multirow{3}{*}{34.2} \\
-                   & M2 (14B-LoRA, 3 GPUs) & $\text{sr}, \text{wt}$ & & & \\
-                   & M3 (14B-LoRA, 2 GPUs) & $\text{ht}$ & & & \\
+\multirow{3}{*}{2} & M1 (14B-LoRA, 3 GPUs) & \role{vl} & \multirow{3}{*}{opponents: \{\role{ww}\}} & \multirow{3}{*}{22.0} & \multirow{3}{*}{34.2} \\
+                   & M2 (14B-LoRA, 3 GPUs) & \role{sr}, \role{wt} & & & \\
+                   & M3 (14B-LoRA, 2 GPUs) & \role{ht} & & & \\
 \midrule
-\multirow{3}{*}{3} & M1 (14B-LoRA, 3 GPUs) & $\text{ww}_1$ & \multirow{3}{*}{opponents: $\{\text{vl}, \text{sr}, \text{wt}, \text{ht}\}$} & \multirow{3}{*}{40.8} & \multirow{3}{*}{66.5} \\
-                   & M2 (14B-LoRA, 3 GPUs) & $\text{ww}_2$ & & & \\
-                   & M3 (14B-LoRA, 2 GPUs) & $\text{ww}_3$ & & & \\
+\multirow{3}{*}{3} & M1 (14B-LoRA, 3 GPUs) & \role{ww}$_1$ & \multirow{3}{*}{opponents: \{\role{vl}, \role{sr}, \role{wt}, \role{ht}\}} & \multirow{3}{*}{40.8} & \multirow{3}{*}{66.5} \\
+                   & M2 (14B-LoRA, 3 GPUs) & \role{ww}$_2$ & & & \\
+                   & M3 (14B-LoRA, 2 GPUs) & \role{ww}$_3$ & & & \\
 \midrule
-\multirow{2}{*}{4} & M1 (14B-LoRA, 4 GPUs) & 50\% random non-ww & \multirow{2}{*}{opponents: $\{\text{ww}\}$} & \multirow{2}{*}{24.0} & \multirow{2}{*}{37.0} \\
-                   & M2 (14B-LoRA, 4 GPUs) & remaining 50\% non-ww & & & \\
+\multirow{2}{*}{4} & M1 (14B-LoRA, 4 GPUs) & 50\% random non-\role{ww} & \multirow{2}{*}{opponents: \{\role{ww}\}} & \multirow{2}{*}{24.0} & \multirow{2}{*}{37.0} \\
+                   & M2 (14B-LoRA, 4 GPUs) & remaining 50\% non-\role{ww} & & & \\
 \bottomrule
 \end{tabular}%
 }

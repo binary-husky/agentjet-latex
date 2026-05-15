@@ -108,12 +108,15 @@ for ax, task in zip(axes, PANELS):
         if d.empty:
             continue
         c, lbl = STYLE[(regime, task)]
+        # Draw the cocktail series on top so its curve is never hidden
+        # behind a separate run where they overlap.
+        z = 10 if regime == "Cocktail" else 0
         smooth = d["mean_reward"].rolling(ROLL, min_periods=1).mean()
         ax.plot(d["step"], d["mean_reward"], color=c, alpha=0.18,
-                linewidth=0.9, zorder=1)
+                linewidth=0.9, zorder=z + 1)
         ax.scatter(d["step"], d["mean_reward"], color=c, alpha=0.28,
-                   s=7, linewidths=0, zorder=2)
-        ax.plot(d["step"], smooth, color=c, linewidth=2.0, zorder=3,
+                   s=7, linewidths=0, zorder=z + 2)
+        ax.plot(d["step"], smooth, color=c, linewidth=2.0, zorder=z + 3,
                 label=lbl)
         xmax = max(xmax, int(d["step"].max()))
     ax.set_title(task)

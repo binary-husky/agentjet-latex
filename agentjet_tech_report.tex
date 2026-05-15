@@ -29,6 +29,24 @@
 \setlist[enumerate]{leftmargin=*, labelsep=0.5em}
 \setlist[itemize]{leftmargin=*, labelsep=0.5em}
 
+% Tiny colored "role chip" used in the multi-agent (Werewolf) tables.
+\newtcbox{\rolebox}[1][gray]{%
+  on line, arc=2pt, boxrule=0.4pt, boxsep=0pt,
+  left=2.5pt, right=2.5pt, top=0.6pt, bottom=0.6pt,
+  colback=#1!12, colframe=#1!55!black, coltext=#1!42!black,
+  fontupper=\sffamily\scriptsize\bfseries}
+\newcommand{\role}[1]{%
+  \ifcsname rolecol@#1\endcsname
+    \rolebox[\csname rolecol@#1\endcsname]{#1}%
+  \else
+    \rolebox{#1}%
+  \fi}
+\expandafter\def\csname rolecol@ww\endcsname{red}
+\expandafter\def\csname rolecol@vl\endcsname{blue}
+\expandafter\def\csname rolecol@sr\endcsname{teal}
+\expandafter\def\csname rolecol@wt\endcsname{violet}
+\expandafter\def\csname rolecol@ht\endcsname{orange}
+
 \hyphenation{AgentJet}
 
 \title{AgentJet: A Flexible Swarm Training Framework for Agentic Reinforcement Learning}

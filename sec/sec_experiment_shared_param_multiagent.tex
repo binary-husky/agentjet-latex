@@ -50,20 +50,20 @@ All agents' seat numbers are randomly assigned at the start of each episode to p
 
 \begin{table}[t]
 \centering
-\caption{Werewolf training experiments with different trainable agent configurations. Abbreviations: ww=werewolf, vl=villager, sr=seer, wt=witch, ht=hunter, SR=success rate.}
+\caption{Werewolf training experiments with different trainable agent configurations. Abbreviations: \role{ww}=werewolf, \role{vl}=villager, \role{sr}=seer, \role{wt}=witch, \role{ht}=hunter, SR=success rate.}
 \label{tab:werewolves_results}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{clclcc}
 \toprule
 \textbf{Exp} & \textbf{Trainable} & \textbf{Size} & \textbf{Non-Trainable (Qwen3-235B-A22B)} & \textbf{Initial SR} & \textbf{Final SR} \\
 \midrule
-1 & $\text{ww}$ & 7B & opponents: $\{\text{vl}, \text{sr}, \text{wt}, \text{ht}\}$ & 23.0 & 47.2 \\
-2 & $\text{ww}$ & 14B & opponents: $\{\text{vl}, \text{sr}, \text{wt}, \text{ht}\}$ & 40.9 & 64.7 \\
-3 & $\text{sr}$ & 14B & opponents: $\{\text{ww}\}$, collaborators: $\{\text{vl}, \text{wt}, \text{ht}\}$ & 38.5 & 46.5 \\
-4 & $\text{wt}$ & 14B & opponents: $\{\text{ww}\}$, collaborators: $\{\text{vl}, \text{sr}, \text{ht}\}$ & 38.8 & 38.9 \\
-5 & $\text{ht}$ & 14B & opponents: $\{\text{ww}\}$, collaborators: $\{\text{vl}, \text{sr}, \text{wt}\}$ & 31.9 & 34.5 \\
-6 & $\text{sr}, \text{wt}, \text{ht}$ & 14B & opponents: $\{\text{ww}\}$, collaborators: $\{\text{vl}\}$ & 22.9 & 35.9 \\
-7 & $\text{vl}, \text{sr}, \text{wt}, \text{ht}$ & 14B & opponents: $\{\text{ww}\}$ & 23.9 & 41.6 \\
+1 & \role{ww} & 7B & opponents: \{\role{vl}, \role{sr}, \role{wt}, \role{ht}\} & 23.0 & 47.2 \\
+2 & \role{ww} & 14B & opponents: \{\role{vl}, \role{sr}, \role{wt}, \role{ht}\} & 40.9 & 64.7 \\
+3 & \role{sr} & 14B & opponents: \{\role{ww}\}, collaborators: \{\role{vl}, \role{wt}, \role{ht}\} & 38.5 & 46.5 \\
+4 & \role{wt} & 14B & opponents: \{\role{ww}\}, collaborators: \{\role{vl}, \role{sr}, \role{ht}\} & 38.8 & 38.9 \\
+5 & \role{ht} & 14B & opponents: \{\role{ww}\}, collaborators: \{\role{vl}, \role{sr}, \role{wt}\} & 31.9 & 34.5 \\
+6 & \role{sr}, \role{wt}, \role{ht} & 14B & opponents: \{\role{ww}\}, collaborators: \{\role{vl}\} & 22.9 & 35.9 \\
+7 & \role{vl}, \role{sr}, \role{wt}, \role{ht} & 14B & opponents: \{\role{ww}\} & 23.9 & 41.6 \\
 \bottomrule
 \end{tabular}%
 }
@@ -79,10 +79,22 @@ while the witch (Exp~4) and hunter (Exp~5) show only marginal improvement,
 suggesting their narrower action spaces and one-shot abilities offer fewer learnable decision points.
 Jointly training the three special roles (Exp~6, 22.9\%~$\to$~35.9\%) and the full non-werewolf team (Exp~7, 23.9\%~$\to$~41.6\%) recovers most of the gains
 and confirms that AgentJet's shared-parameter training scales to heterogeneous role sets without per-role reward shaping.
-Beyond the quantitative results, we observe qualitative behavioral improvements in the trained werewolf agents:
+Beyond these quantitative gains, the trained agents also exhibit qualitative behavioral improvements, which we examine through concrete trajectories below.
+
+\paragraph{Case Study.}
+A significant role-playing improvement is observed over the course of training, visible in concrete game trajectories:
 \begin{itemize}
-    \item \textbf{Role-playing consistency}: The trained agent learns to maintain its werewolf cover under pressure. When voted out, the base model tends to reveal its true identity, while the fine-tuned model continues to deceive opponents and protect teammates.
-    \item \textbf{Social deception strategies}: The agent develops sophisticated tactics including misdirection (``Let's keep an eye on the seer and the witch; they could be werewolves trying to hide'') and exploiting suspicion between non-werewolf players to eliminate opponents.
-    \item \textbf{Implicit coordination}: Werewolf agents learn to coordinate voting without explicit communication, leveraging shared training to develop emergent team strategies.
+    \item \textbf{Role-playing consistency}: When voted out, the original model tends to reveal its identity as a \role{ww}, whereas after fine-tuning the agent maintains its cover, continuing to deceive its opponents and protect its teammates. Figure~\ref{fig:werewolf_case_deception} contrasts the two behaviors at the token level, rendered by AgentJet's logger.
+    \item \textbf{Social deception strategies}: The agent develops multiple tactics for winning, including misdirection (``Let's keep an eye on the seer and the witch. They could be werewolves trying to hide.''), appeals to reason (``We need to be wary of fake seers and watch for inconsistencies in stories; Player-Y as hunter should act carefully.''), and taking advantage of the suspicion between non-werewolf players to eliminate opponents.
+    \item \textbf{Implicit coordination}: Werewolf agents learn to coordinate voting without explicit communication, leveraging shared-parameter training to develop emergent team strategies.
 \end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/werewolf_case_deception.png}
+\caption{Token-level visualization (rendered by AgentJet's Beast-Logger) of werewolf behavior before and after fine-tuning. Left: once voted out, the base model openly confesses. Right: the fine-tuned agent instead emits a deceptive \texttt{generate\_response}.}
+\label{fig:werewolf_case_deception}
+\end{figure}
+
+
 
