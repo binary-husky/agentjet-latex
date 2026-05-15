@@ -1,0 +1,67 @@
+% 前几节描述了架构与机制，本节归纳由此解锁的四项核心能力
+\section{Key Architectural Capabilities}
+\label{sec:capabilities}
+
+% 引子：本节将逐一介绍由swarm架构带来的四项核心能力
+The swarm architecture enables four capabilities that address fundamental limitations of centralized training systems.
+
+\subsection{Fault-Tolerant Training}
+
+% 能力一：容错训练
+In traditional frameworks, any failure in the agent runtime (external API rate limits, MCP tool errors, Docker container crashes) can terminate the entire training process. AgentJet eliminates this through architectural-level fault tolerance:
+
+\begin{itemize}
+\item \textbf{Isolated Failure Domains}: The Swarm Server maintains a persistent replay buffer. When a client crashes, its collected samples remain safely stored.
+\item \textbf{Graceful Degradation}: The server continues training with samples from remaining clients. Partial task failures within a batch are skipped without affecting gradient computation.
+\item \textbf{Automatic Recovery}: Clients can reconnect and resume from their last checkpoint, with the server cleaning up stale records after a configurable timeout.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.8\linewidth]{fig/fig4_fault_tolerance.png}}
+\caption{Fault tolerance in action: client crash recovery and graceful degradation.}
+\label{fig:fault_tolerance}
+\end{figure}
+
+\subsection{Hot-Swap Debugging}
+
+% 能力二：热切换调试
+AgentJet enables rapid iteration on agent code and reward functions without terminating training:
+
+\begin{enumerate}
+\item Modify agent workflow or reward computation in any IDE
+\item Kill and restart the Swarm Client (2--3 seconds startup)
+\item The client automatically reconnects to the running Swarm Server
+\item New rollouts execute immediately using the updated code
+\end{enumerate}
+
+% 与传统框架对比，凸显迭代效率
+This contrasts with traditional frameworks where code changes require full pipeline restarts including model loading and vLLM initialization, resulting in 5--10 minute iteration cycles. With AgentJet, developers iterate in seconds rather than minutes.
+
+\subsection{Multi-Model Multi-Agent RL}
+
+% 能力三：多模型多智能体RL
+AgentJet removes the single-model constraint of conventional frameworks, enabling true heterogeneous multi-agent reinforcement learning:
+
+\begin{itemize}
+\item Deploy multiple Swarm Servers, each hosting different LLM models (e.g., 7B for execution, 32B for planning)
+\item A single Swarm Client orchestrates heterogeneous agents, routing inference requests to appropriate servers based on agent roles
+\item Each model collects its own rollout samples, computes independent gradients, and updates its own parameters
+\end{itemize}
+
+% 顺势引出由此解锁的研究方向
+This unlocks research directions including heterogeneous team collaboration (models of different capability levels in competitive or cooperative settings), cascaded decision optimization (large models for planning, small models for execution), and model specialization across sub-tasks.
+
+
+\subsection{Multi-Task Cocktail Training}
+
+% 能力四：多任务鸡尾酒训练
+AgentJet supports simultaneous training across multiple task domains with heterogeneous runtime requirements:
+
+\begin{itemize}
+\item Deploy separate Swarm Clients on different machines, each with isolated runtime environments (Docker sandboxes for code, browser automation for web tasks, symbolic solvers for math)
+\item A single Swarm Server aggregates samples from all clients, performing mixed batch training
+\item Throttle policies allow flexible adjustment of task ratios during training
+\end{itemize}
+
+% 收尾：强调由此带来的天然资源隔离
+This provides natural resource isolation: security boundaries and permission requirements for different task types remain separated while sharing a unified training pipeline.

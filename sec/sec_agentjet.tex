@@ -83,12 +83,12 @@ Once the training parameters have been delivered to the swarm servers, the swarm
 
 \paragraph{(3) Collecting trajectories.}
 Reinforcement learning starts from this phase, wherein swarm servers expose an OpenAI-compatible inference API for swarm clients to execute agent episodes (i.e., agent loops or agent workflows in the context of agent development), while transparently capturing all context and trajectories for subsequent policy training.
-To begin an episode, a swarm client node must first communicate with server nodes to claim the required resources. Upon approval, the swarm server creates an internal context tracker bound to the episode to record all agent LLM requests.
+To begin an episode, a swarm client node must first communicate with server nodes to claim the required resources. Upon approval, the swarm server creates an internal \textbf{context tracker} bound to the episode to record all agent LLM requests.
 In most deployment scenarios, each node in the swarm must handle multiple episodes concurrently; to prevent conflicts, each agent must invoke the swarm server using a dedicated \texttt{BaseUrl} and \texttt{ApiKey} encoded with a unique episode identifier.
 An episode may be aborted if it is deemed detrimental or if it fails to complete before the negotiated deadline. Upon successful completion, the swarm client must submit the episode reward to the swarm server(s), after which the episode trajectory is admitted into the \textbf{sample pools} of swarm servers.
 
 \paragraph{(4) Optimizing Model.}
-When the sample pool reaches capacity or other predefined conditions are met (refer to Sec.~\label{sec:pool_full}), the swarm server transitions into the \texttt{Weight\_Syncing} phase to optimize the LLM. First, the timeline merging module of AgentJet merges trajectories from the sample pool to reduce redundancy. Second, policy gradient and other loss terms are computed to perform optimizer steps in accordance with the chosen RL algorithm, updating either the full model weights or the LoRA matrix weights. Finally, the swarm server returns to the \texttt{Rolling} phase to resume trajectory collection as described in step (3).
+When the sample pool reaches capacity or other predefined conditions are met (refer to Sec.~\ref{sec:pool_full}), the swarm server transitions into the \texttt{Weight\_Syncing} phase to optimize the LLM. First, the timeline merging module of AgentJet merges trajectories from the sample pool to reduce redundancy. Second, policy gradient and other loss terms are computed to perform optimizer steps in accordance with the chosen RL algorithm, updating either the full model weights or the LoRA matrix weights. Finally, the swarm server returns to the \texttt{Rolling} phase to resume trajectory collection as described in step (3).
 
 \paragraph{(5) Evaluation.}
 One advantage of the swarm architecture is that evaluation tasks can be scheduled at any time and on any node. Training and evaluation can proceed simultaneously; the key distinction is that evaluation episodes must be aborted upon completion to prevent their trajectories from entering the training sample pool.
@@ -98,37 +98,46 @@ One advantage of the swarm architecture is that evaluation tasks can be schedule
 \subsection{Episode Batching}
 \label{sec:pool_full}
 
-Most traditional RL frameworks adopt pre-scheduled batching behavior, assuming the batch size and task composition is frozen during the entire training process.
-In DAPO~\citep{yu2025dapo}, authors propose the dynamic sampling method to filter out samples with zero advantage results, the great patch is made to fight against the pre-scheduled batching behavior.
-Benefiting from the swarm architecture, AgentJet allows 5 ways to control sample batching, making it unprecedently easy to blend samples and promote efficiency.
 
-As the episodes complete, the server accumulates them in sample pool organized by task identity. Let $\mathcal{B} = \{(t_i, \mathcal{E}_i)\}$ denote the buffer, where $t_i$ is a unique task identifier and $\mathcal{E}_i = \{e_i^1, \dots, e_i^{|\mathcal{E}_i|}\}$ is the set of completed episodes for task $t_i$, each with reward $r_i^j$. Let $B$ denote the batch size and $N$ the number of rollout repeats per task. AgentJet provides five collection strategies, organized into two groups: \emph{local aggregation criteria} (C1--C3), which decide when a single swarm server has gathered enough samples to update, and \emph{cross-client agreement policies} (C4--C5), which decide how multiple active swarm clients coordinate to commit a policy update.
-
-\begin{itemize}
-    \item \textbf{C1 -- Episode-count mode.} Let $N_c = \sum_{i} |\mathcal{E}_i|$ be the number of completed episodes. Training triggers when $N_c \geq B \times N$. This maximizes collection throughput but does not guarantee task diversity.
-
-    \item \textbf{C2 -- Task-count mode.} A task $t_i$ is \emph{completed} when $|\mathcal{E}_i| \geq N$ (i.e., it has been repeated for enough episodes). Let $N_{tc} = |\{t_i : |\mathcal{E}_i| \geq N\}|$ denote the number of completed tasks. Training triggers when $N_{tc} \geq B$, ensuring structural coverage across tasks.
-
-    \item \textbf{C3 -- Non-dummy task-count mode.} A completed task is further classified as \emph{valid} (non-dummy) only if its episodes exhibit reward variance ($\exists\, j \neq k$ s.t.\ $r_i^j \neq r_i^k$). Let $N_{tv}$ denote the number of valid tasks; training triggers when $N_{tv} \geq B$. This filter reflects that group-relative policy gradients (e.g., GRPO~\citep{shao2024deepseekmath}) draw their learning signal from within-task reward differences, so groups with zero variance yield vanishing advantages and contribute only cost and noise.
-
-    \item \textbf{C4 -- All-clients-agree policy.} The policy update commits only when \emph{every} active swarm client has independently satisfied its chosen local criterion (C1, C2, or C3). This yields the most synchronized and statistically uniform updates, at the cost of being bottlenecked by the slowest client.
-
-    \item \textbf{C5 -- Any-client-agrees policy.} The policy update commits as soon as \emph{any} active swarm client satisfies its local criterion. This minimizes idle time and maximizes wall-clock throughput, at the cost of less balanced contributions across clients.
-\end{itemize}
+Most traditional RL frameworks adopt pre-scheduled batching behavior, assuming that the episode batch size, group volume, and task composition remain fixed throughout the entire training process. However, this practice hinders the flexible utilization of advanced sampling control methods, such as dynamic sampling in DAPO~\citep{yu2025dapo}, where researchers must apply non-trivial post-hoc filtering to discard samples with zero advantage estimates, a procedure that is fundamentally at odds with pre-scheduled batching.
+Leveraging its swarm-based architecture, AgentJet supports multiple mechanisms for controlling sample batching, making it unprecedentedly easy and straightforward to blend heterogeneous samples and improve overall sampling efficiency.
 
 \begin{figure}[htbp]
 \centerline{\includegraphics[width=0.95\linewidth]{fig_group_2/swarm_coordinated_reinforcement_learning-crop.pdf}}
-\caption{Swarm-coordinated reinforcement learning in AgentJet. Swarm clients run agent episodes against swarm servers' OpenAI-compatible inference endpoints; completed episodes with rewards are accumulated in a task-organized replay buffer. AgentJet exposes five collection choices: three local aggregation criteria---C1 episode count ($N_c$), C2 completed-task count ($N_{tc}$), and C3 valid-task count ($N_{tv}$, requiring nonzero reward variance)---combined with two cross-client agreement policies---C4 all-clients-agree and C5 any-client-agrees---to trigger a policy-gradient update.}
+\caption{Swarm-coordinated reinforcement learning in AgentJet.
+Swarm clients run agent episodes against swarm servers' OpenAI-compatible inference endpoints; completed episodes with rewards are accumulated in a task-organized sample pool.
+Furthermore, the sample pool collecting strategy can be adjusted according to specific experimental requirements.
+}
 \label{fig:swarm_coordinated_rl}
 \end{figure}
 
-% 本节收尾：触发训练后server的行为对client透明
-Once the chosen criterion is met, the server halts new episode assignments, waits for in-flight episodes, computes the policy gradient, and updates weights. This process is transparent to clients, which resume as soon as the server re-enters the rolling phase. The swarm server engine lifecycle can be summarized as a state machine over the states \texttt{Offline}, \texttt{Booting}, \texttt{Rolling}, \texttt{Rolling\_Post}, and \texttt{Weight\_Syncing}. The engine starts in \texttt{Offline}, transitions to \texttt{Booting} once a client requests engine start, and reaches \texttt{Rolling} once the inference backbone has loaded weights. Within the steady-state training loop, the engine alternates between \texttt{Rolling} (accepting new episode claims), \texttt{Rolling\_Post} (rejecting new claims while in-flight episodes drain), and \texttt{Weight\_Syncing} (performing the policy gradient step and broadcasting updated weights to the inference engine), before returning to \texttt{Rolling} for the next iteration.
 
-% Swarm Overwatch: visual companion to the engine state machine and pool-progress description above.
-% Subfigure widths chosen so that the two images render at the same height:
-%   offline aspect w/h = 1184/810 = 1.462; rolling aspect w/h = 1734/726 = 2.388.
-%   With widths 0.37\linewidth and 0.61\linewidth, rendered heights both ~0.255\linewidth.
+As the episodes complete, the server accumulates them in sample pool organized by task identity. Let $\mathcal{B} = \{(t_i, \mathcal{E}_i)\}$ denote the pool, where $t_i$ is a unique task identifier and $\mathcal{E}_i = \{e_i^1, \dots, e_i^{|\mathcal{E}_i|}\}$ is the set of completed episodes for task $t_i$, each with reward $r_i^j$. Let $B$ denote the batch size and $N$ the number of rollout repeats per task.
+AgentJet provides five collection strategies, organized into two groups: \emph{server side strategies} (C1--C3) and \emph{server-client agreement strategies} (C4--C5).
+The former (C1--C3) adopts a pure producer-consumer model, in which the server unilaterally determines when the sample pool $\mathcal{B}$ is ready to trigger the next policy update.
+The latter (C4--C5) incorporates the status of client nodes into the scheduling decision; specifically, the server waits for acknowledgment from one or all client nodes before proceeding with the next policy update.
+
+
+\begin{itemize}
+    \item \textbf{C1 -- Episode-count strategy.} Let $N_c = \sum_{i} |\mathcal{E}_i|$ be the total number of completed episodes. Training is triggered when $N_c \geq B \times N$.
+
+    \item \textbf{C2 -- Task-count strategy.} A task $t_i$ is considered \emph{completed} when $|\mathcal{E}_i| \geq N$ (i.e., it has accumulated a sufficient number of episode repetitions as a group). Let $N_{tc} = |\{t_i : |\mathcal{E}_i| \geq N\}|$ denote the number of completed tasks. Training is triggered when $N_{tc} \geq B$.
+
+    \item \textbf{C3 -- Non-dummy task-count strategy.} A \emph{completed} task is further classified as \emph{valid} (non-dummy) only if its episodes exhibit non-zero reward variance (i.e., $\exists\, j \neq k$ s.t.\ $r_i^j \neq r_i^k$). Let $N_{tv}$ denote the number of valid tasks; training is triggered when $N_{tv} \geq B$. This dynamic sampling strategy ensures that all collected samples provide reliable policy gradient signals, at the cost of increased sampling time.
+
+    \item \textbf{C4 -- All-clients-agree strategy.} Training is triggered when all active swarm client nodes have signaled agreement. This strategy is appropriate when the proportion of samples contributed by different client nodes should be controlled, or when fine-grained coordination among client nodes is required in heterogeneous multi-agent cooperation scenarios.
+
+    \item \textbf{C5 -- Any-client-agrees strategy.} Training is triggered as soon as any active swarm client node signals agreement.
+\end{itemize}
+
+
+% 本节收尾：触发训练后server的行为对client透明
+Once a policy update is triggered, a swarm server node first transitions into the \texttt{Rolling\_Post} state, in which new episode claims are rejected while in-flight episodes are allowed to drain. It then advances to the \texttt{Weight\_Syncing} state, where the policy gradient step is performed and the updated weights are broadcast to the inference engine. As soon as all the optimizer steps are performed, the server node switches back to \texttt{Rolling} state.
+
+
+% new episode assignments, waits for in-flight episodes, computes the policy gradient, and updates weights. This process is transparent to clients, which resume as soon as the server re-enters the rolling phase. The swarm server engine lifecycle can be summarized as a state machine over the states \texttt{Offline}, \texttt{Booting}, \texttt{Rolling}, \texttt{Rolling\_Post}, and \texttt{Weight\_Syncing}. The engine starts in \texttt{Offline}, transitions to \texttt{Booting} once a client requests engine start, and reaches \texttt{Rolling} once the inference backbone has loaded weights. Within the steady-state training loop, the engine alternates between \texttt{Rolling} (accepting new episode claims), \texttt{Rolling\_Post} (rejecting new claims while in-flight episodes drain), and \texttt{Weight\_Syncing} (performing the policy gradient step and broadcasting updated weights to the inference engine), before returning to \texttt{Rolling} for the next iteration.
+
+
 \begin{figure}[htbp]
 \centering
 \begin{minipage}[t]{0.37\linewidth}
@@ -144,158 +153,82 @@ Once the chosen criterion is met, the server halts new episode assignments, wait
 \label{fig:overwatch}
 \end{figure}
 
+
 % 在交互机制之上，本节说明如何无侵入地接入任意agent并自动追踪上下文
-\subsection{Blackbox Agent Support and Context Tracking}
+\subsection{Context Tracking and Framework-Agnostic Agent Support}
 \label{sec:blackbox}
 
-% 开篇：本节目标——支持blackbox agent，并预告实现路径
-A central design goal is to support \emph{blackbox agents}: agent implementations requiring no modification, no AgentJet-specific imports, and no framework-level instrumentation. This is achieved through HTTP-level interception and automatic context reconstruction.
-
-% 第一项手段：HTTP代理实现框架无关接入
-\paragraph{Framework-Agnostic Integration.}
-AgentJet exposes an OpenAI-compatible HTTP endpoint through an \emph{interchange server} that acts as a transparent reverse proxy. To train an arbitrary agent, the practitioner only needs to substitute the agent's LLM base URL and API key with those provided by AgentJet. All inference requests are intercepted, logged, and forwarded to the actual vLLM/SGLang backend. This supports any agent framework that communicates over HTTP, including LangChain, AgentScope, MetaGPT, AutoGen, CrewAI, the OpenAI SDK, and custom HTTP implementations.
-
-% 第二项手段：形式化定义timeline数据结构
-\paragraph{Context Timeline.}
-Each intercepted LLM call produces an independent \emph{timeline}: a structured record containing the text message sequence, token ID sequence, author labels (\texttt{llm}, \texttt{env}, \texttt{user}), per-token log probabilities, and a binary loss mask. Formally, a timeline $T_i$ for the $i$-th LLM call is:
-\begin{equation}
-    T_i = \big(\mathbf{m}_i,\; \mathbf{x}_i,\; \mathbf{a}_i,\; \boldsymbol{\ell}_i,\; \boldsymbol{\mu}_i\big),
-\end{equation}
-where $\mathbf{m}_i$ is the message sequence, $\mathbf{x}_i$ the token IDs, $\mathbf{a}_i$ the author sequence, $\boldsymbol{\ell}_i$ the log probabilities, and $\boldsymbol{\mu}_i \in \{0, 1\}^{|\mathbf{x}_i|}$ the loss mask (set to 1 only for LLM-generated tokens).
-
-% 第三项手段：将timeline转换为可被VERL消费的训练样本
-\paragraph{Training Sample Generation.}
-Merged timelines are converted into training samples by splitting at the boundary of the first LLM-generated token into prompt and response components. The resulting sample contains prompt token IDs, response token IDs, positional encodings, attention masks, the loss mask, and per-token log probabilities. For multi-turn conversations, step-level rewards are distributed across turns according to the configured reward allocation strategy. These samples are directly consumed by the VERL training backend for policy gradient computation.
-
-% 前几节描述了架构与机制，本节归纳由此解锁的四项核心能力
-\subsection{Key Architectural Capabilities}
-\label{sec:capabilities}
-
-% 引子：本节将逐一介绍由swarm架构带来的四项核心能力
-The swarm architecture enables four capabilities that address fundamental limitations of centralized training systems.
-
-\subsubsection{Fault-Tolerant Training}
-
-% 能力一：容错训练
-In traditional frameworks, any failure in the agent runtime (external API rate limits, MCP tool errors, Docker container crashes) can terminate the entire training process. AgentJet eliminates this through architectural-level fault tolerance:
-
-\begin{itemize}
-\item \textbf{Isolated Failure Domains}: The Swarm Server maintains a persistent replay buffer. When a client crashes, its collected samples remain safely stored.
-\item \textbf{Graceful Degradation}: The server continues training with samples from remaining clients. Partial task failures within a batch are skipped without affecting gradient computation.
-\item \textbf{Automatic Recovery}: Clients can reconnect and resume from their last checkpoint, with the server cleaning up stale records after a configurable timeout.
-\end{itemize}
-
-\begin{figure}[htbp]
-\centerline{\includegraphics[width=0.8\linewidth]{fig/fig4_fault_tolerance.png}}
-\caption{Fault tolerance in action: client crash recovery and graceful degradation.}
-\label{fig:fault_tolerance}
-\end{figure}
-
-\subsubsection{Hot-Swap Debugging}
-
-% 能力二：热切换调试
-AgentJet enables rapid iteration on agent code and reward functions without terminating training:
-
-\begin{enumerate}
-\item Modify agent workflow or reward computation in any IDE
-\item Kill and restart the Swarm Client (2--3 seconds startup)
-\item The client automatically reconnects to the running Swarm Server
-\item New rollouts execute immediately using the updated code
-\end{enumerate}
-
-% 与传统框架对比，凸显迭代效率
-This contrasts with traditional frameworks where code changes require full pipeline restarts including model loading and vLLM initialization, resulting in 5--10 minute iteration cycles. With AgentJet, developers iterate in seconds rather than minutes.
-
-\subsubsection{Multi-Model Multi-Agent RL}
-
-% 能力三：多模型多智能体RL
-AgentJet removes the single-model constraint of conventional frameworks, enabling true heterogeneous multi-agent reinforcement learning:
-
-\begin{itemize}
-\item Deploy multiple Swarm Servers, each hosting different LLM models (e.g., 7B for execution, 32B for planning)
-\item A single Swarm Client orchestrates heterogeneous agents, routing inference requests to appropriate servers based on agent roles
-\item Each model collects its own rollout samples, computes independent gradients, and updates its own parameters
-\end{itemize}
-
-% 顺势引出由此解锁的研究方向
-This unlocks research directions including heterogeneous team collaboration (models of different capability levels in competitive or cooperative settings), cascaded decision optimization (large models for planning, small models for execution), and model specialization across sub-tasks.
+Many modern agents adopt sophisticated internal designs that manage the LLM context through mechanisms such as memory, skills, goal loops, and automatic compaction. To improve LLM performance via reinforcement learning within such agents, the training framework must be framework-agnostic and provide support for \emph{blackbox agents}, that is, agent implementations that require \textbf{zero modification} and no framework-level instrumentation. AgentJet achieves this through an episode-level context tracking and reconstruction mechanism that operates independently within each swarm server.
 
 
-\subsubsection{Multi-Task Cocktail Training}
+\subsubsection{Framework-Agnostic Integration.}
+Each swarm server exposes an OpenAI-compatible endpoint.
+To train an arbitrary agent, the practitioner only needs to substitute the agent's LLM base URL and API key with those provided by AgentJet (The API key is episode-specific and encoded with episode information, refer to Sec.~\ref{sec:interaction}).
+All inference requests are intercepted, tokenized, logged, and forwarded to the actual vLLM/SGLang backend. This supports any agent framework that communicates over HTTP, including LangChain, AgentScope, MetaGPT, AutoGen, CrewAI, the OpenAI SDK, and custom HTTP implementations.
 
-% 能力四：多任务鸡尾酒训练
-AgentJet supports simultaneous training across multiple task domains with heterogeneous runtime requirements:
 
-\begin{itemize}
-\item Deploy separate Swarm Clients on different machines, each with isolated runtime environments (Docker sandboxes for code, browser automation for web tasks, symbolic solvers for math)
-\item A single Swarm Server aggregates samples from all clients, performing mixed batch training
-\item Throttle policies allow flexible adjustment of task ratios during training
-\end{itemize}
-
-% 收尾：强调由此带来的天然资源隔离
-This provides natural resource isolation: security boundaries and permission requirements for different task types remain separated while sharing a unified training pipeline.
-
-% 收尾：补充支撑高效训练的关键算法——timeline合并
-\subsection{Timeline Merging Algorithm}
+\subsubsection{Context Tracker and Timeline Merging.}
 \label{sec:timeline_merging}
 
-% 开篇：算法动机与本节目标
-In multi-turn agent interactions and multi-agent scenarios, redundant context accumulation significantly degrades training efficiency. We introduce the \textbf{timeline merging} algorithm to automatically consolidate overlapping conversation contexts.
-
-% 形式化问题：定义timeline并枚举冗余来源
-\paragraph{Problem Formulation.}
-A timeline $T_i$ represents the token trajectory from a single LLM invocation:
+\paragraph{Context Tracker.} Each intercepted LLM call produces an independent \emph{timeline} in the context tracker.
+And each timeline is an array of message blocks, where \textbf{each block} contains:
+    an author label (\texttt{llm}, \texttt{env}, \texttt{user}),
+    a piece of text,
+    a token ID sequence,
+    a per-token log probability sequence,
+    and a binary loss mask sequence.
+Formally, a timeline $T_i$ for the $i$-th LLM call is an ordered array of $K_i$ message blocks:
 \begin{equation}
-T_i = [T_i^{[1]}, T_i^{[2]}, \dots, T_i^{[|T_i|]}]
+    T_i = \big(B_i^{[1]}, B_i^{[2]}, \dots, B_i^{[K_i]}\big), \qquad B_i^{[k]} = \big(\mathbf{m}_i^{[k]},\; \mathbf{x}_i^{[k]},\; a_i^{[k]},\; \boldsymbol{\ell}_i^{[k]},\; \boldsymbol{\mu}_i^{[k]}\big),
 \end{equation}
-where $T_i^{[k]}$ contains (text, tokens, author, logprob, loss\_mask) for the $k$-th message. Multiple redundant timelines arise from retry operations, parallel agent execution with shared history, memory update mechanisms creating timeline forks, and multi-agent scenarios with partial observability.
+where $\mathbf{m}_i^{[k]}$ is the text message, $\mathbf{x}_i^{[k]}$ the token ID sequence, $a_i^{[k]} \in \{\texttt{llm}, \texttt{env}, \texttt{user}\}$ the author label, $\boldsymbol{\ell}_i^{[k]}$ the per-token log probabilities, and $\boldsymbol{\mu}_i^{[k]} \in \{0, 1\}^{|\mathbf{x}_i^{[k]}|}$ the loss mask (set to 1 only for LLM-generated tokens).
 
-% 给出合并条件并引出算法主体
-\paragraph{Merging Algorithm.}
-Given two timelines $T_i$ (short) and $T_j$ (long), they are mergeable if $|T_i| \leq |T_j|$ and message sequences are identical: $\text{Token}(T_i^{[k]}) = \text{Token}(T_j^{[k]}), \forall k \in [1, |T_i|]$. The merged timeline retains $T_j$'s structure while updating author information and logprob values from $T_i$ for LLM-authored messages:
+
+% 收尾：补充支撑高效训练的关键算法——timeline合并
+\paragraph{Timeline Merging.}
+At the end of each episode, the context tracker holds an ordered list $\mathcal{T} = (T_1, \dots, T_n)$ of timelines, one per intercepted LLM call. Because later turns reuse earlier turns as prompt, these timelines share long common prefixes, so treating each as an independent training sample inflates the count without new supervision. Timeline merging absorbs each timeline that matches a prefix of a longer one into that longer one, preserving which tokens were LLM-generated. Concretely, merging proceeds in reverse order (Algorithm~\ref{alg:timeline-merge}): $T_n$ absorbs each of $T_{n-1}, \dots, T_1$ in turn, then $T_{n-1}$ (if not yet absorbed) absorbs the remaining earlier timelines, and so on. The surviving timelines form $\mathcal{T}'$.
 
 \begin{algorithm}[H]
 \caption{Timeline Merging}
 \label{alg:timeline-merge}
+\textbf{Pairwise mergeability.} A longer timeline $S$ and shorter timeline $T$ are \emph{mergeable} when $|S| \ge |T|$ and $\text{Match}(S^{[k]}, T^{[k]}) = \text{True}$ for all $k \in [1, |T|]$, with $\text{Match}$ being token- or text-level equality per the chosen strategy (see Relaxed Matching Strategies below).
+% Absorption lifts the author, tokens, and log probabilities of $S^{[k]}$ from $T^{[k]}$ wherever $T^{[k]}$ is LLM-authored but $S^{[k]}$ is not, recovering author/logprob information that $S$ saw only as historical context.
+
 \begin{algorithmic}[1]
-\REQUIRE Long timeline $T_j$ and short timeline $T_i$, mergeable: $|T_i| \le |T_j|$ and tokens match at every position $k \in [1, |T_i|]$.
-\ENSURE Merged timeline $M$ that retains $T_j$'s structure, with LLM-authored fields lifted from $T_i$ wherever $T_i$ has them and $T_j$ does not.
-\STATE $M \gets T_j$ \hfill \COMMENT{start from the longer (more complete) timeline}
-\FOR{$k = 1$ \textbf{to} $|T_i|$}
-    \STATE $u \gets T_i^{[k]}$, \quad $v \gets T_j^{[k]}$ \hfill \COMMENT{aligned messages at position $k$}
-    \IF{$u.\text{author} = \mathtt{llm}$ \textbf{and} $v.\text{author} \neq \mathtt{llm}$}
-        \STATE $M^{[k]} \gets u$ \hfill \COMMENT{promote: copy author, tokens, and logprob from $T_i$}
+\REQUIRE Ordered timelines $\mathcal{T} = (T_1, T_2, \dots, T_n)$ in collection-time order; matching predicate $\text{Match}(\cdot, \cdot)$.
+\ENSURE Merged timeline set $\mathcal{T}'$ with absorbed timelines removed.
+\STATE $\mathcal{A} \gets \emptyset$ \hfill \COMMENT{indices of absorbed timelines}
+\FOR{$i = n$ \textbf{downto} $2$}
+    \IF{$i \in \mathcal{A}$}
+        \STATE \textbf{continue}
     \ENDIF
+    \FOR{$j = i-1$ \textbf{downto} $1$}
+        \IF{$j \in \mathcal{A}$}
+            \STATE \textbf{continue}
+        \ENDIF
+        \IF{$|T_i| \ge |T_j|$ \textbf{and} $\text{Match}\big(T_i^{[k]}, T_j^{[k]}\big), \forall k \in [1, |T_j|]$}
+            \FOR{$k = 1$ \textbf{to} $|T_j|$}
+                \IF{$T_j^{[k]}.\text{author} = \mathtt{llm}$ \textbf{and} $T_i^{[k]}.\text{author} \neq \mathtt{llm}$}
+                    \STATE $T_i^{[k]}.\text{author} \gets \mathtt{llm}$
+                    \STATE $T_i^{[k]}.\text{tokens} \gets T_j^{[k]}.\text{tokens}$
+                    \STATE $T_i^{[k]}.\text{logprob} \gets T_j^{[k]}.\text{logprob}$
+                \ENDIF
+            \ENDFOR
+            \STATE $\mathcal{A} \gets \mathcal{A} \cup \{j\}$ \hfill \COMMENT{$T_j$ absorbed into $T_i$}
+        \ENDIF
+    \ENDFOR
 \ENDFOR
-\RETURN $M$
+\RETURN $\mathcal{T}' = (T_i)_{i \notin \mathcal{A}}$ in original order
 \end{algorithmic}
 \end{algorithm}
 
-% 收尾：算法复杂度
-The algorithm operates in $O(n)$ time where $n$ is the length of the shorter timeline.
-
 % 进一步：处理tokenization drift的relaxed matching策略
 \paragraph{Relaxed Matching Strategies.}
-To handle real-world tokenization drift (text encoded then re-encoded produces different token sequences), we provide configurable matching:
-
-\begin{table}[h]
-\centering
-\caption{Timeline merging strategy comparison.}
-\label{tab:merging_strategies}
-\begin{tabular}{lll}
-\toprule
-\textbf{Strategy} & \textbf{Merge Condition} & \textbf{Use Case} \\
-\midrule
-token & Exact token match & Strict training consistency \\
-text & Exact text match (default) & Tolerates token drift \\
-ignore\_tools & Ignores tool definitions & Dynamic tool lists \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-% 文本级与token级匹配的差异：以Qwen3的历史思维块剥离为例
-\paragraph{Text-Level vs.\ Token-Level Matching.}
-For the majority of timeline pairs the two strategies produce identical results, but they diverge precisely at the boundary where the practitioner must trade training efficiency against train/inference consistency. Figure~\ref{fig:text_vs_token_merge} illustrates one such case: under Qwen3's chat template, once a follow-up assistant turn is appended, the tokenizer rewrites the context by stripping the thinking block from earlier assistant messages, so the same earlier turn ends up tokenized differently depending on whether it is the latest one or a historical one. Under \emph{text-level} matching, the two raw timelines are still recognized as a common prefix because the source text of each message is unchanged, and they collapse into a single merged timeline, maximizing the savings from shared context. Under \emph{token-level} matching, the diverging token ids for the earlier turn block the merge, leaving two separate timelines that are each individually faithful to what the model would actually see at inference time. Text-level matching is the recommended default and achieves 1.5 to 10$\times$ training speedup in multi-turn scenarios; token-level matching is preferred when the workload is sensitive to such tokenizer-induced drift and exact alignment with the inference-time token stream is required.
+To handle real-world tokenization drift (text encoded then re-encoded produces different token sequences), we provide two configurable matching strategies:
+\begin{enumerate}
+    \item \textbf{token}: exact token-id match at every aligned position; suited for strict training/inference consistency.
+    \item \textbf{text} (default): exact text match at every aligned position; tolerates tokenizer drift and yields more aggressive merging.
+\end{enumerate}
 
 \begin{figure}[H]
 \centering
@@ -303,4 +236,20 @@ For the majority of timeline pairs the two strategies produce identical results,
 \caption{Text-level vs.\ token-level timeline matching on Qwen3. The earlier assistant message has its thinking block stripped once a later turn is appended, so the two timelines agree on text but diverge in token ids: text-level merges them, token-level keeps them separate.}
 \label{fig:text_vs_token_merge}
 \end{figure}
+
+
+For the majority of timeline pairs the two strategies produce identical results, but they diverge precisely at the boundary where the researchers must trade training efficiency against Train-Inference (TI) consistency.
+Figure~\ref{fig:text_vs_token_merge} illustrates one such case: under Qwen3's chat template, once a follow-up assistant turn is appended, the tokenizer strips the thinking block from earlier assistant messages, causing token array differences even if text is the same.
+Under \emph{text-level} matching, timelines merge as one, maximizing the training speed at the cost of TI consistency.
+Under \emph{token-level} matching, timelines remain separated.
+Token-level matching is preferred when the workload is sensitive to such tokenizer-induced drift and exact alignment with the inference-time token stream is required.
+
+
+
+
+
+
+
+
+
 
