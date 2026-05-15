@@ -33,9 +33,9 @@ As illustrated in Figure~\ref{fig:system_arch}, AgentJet employs a swarm-based t
 
 % 前文介绍了两类节点，接下来说明二者如何组成swarm并自然支持多模型训练
 An AgentJet training network (swarm) is composed of server and client nodes that are interconnected yet independently operated.
-On the one hand, the number of server nodes depends on the number of models being trained, as each server independently hosts and trains a distinct model.
-On the other hand, the number of client nodes is highly flexible, researchers can dynamically add extra nodes when they intent to increase reduency, train on multiple dataset simultaneously, run unscheduled evaluations, debug reward function in the middle of the training, etc.
-Researchers can freely terminate, modify, and restart individual clients while the rest of the swarm continues training uninterrupted. Different clients can run in entirely isolated runtime environments, such as separate Docker containers, virtual machines, or even distinct operating systems.
+On the one hand, the number of server nodes is determined by the number of models being trained, since each server independently hosts and trains a distinct model.
+On the other hand, the number of client nodes is highly flexible; researchers can dynamically add nodes to increase redundancy, train on multiple datasets simultaneously, run unscheduled evaluations, debug reward functions mid-training, and so on.
+Individual clients can be freely terminated, modified, and restarted while the rest of the swarm continues training uninterrupted, and different clients may run in entirely isolated runtime environments, such as separate Docker containers, virtual machines, or even distinct operating systems.
 
 
 
