@@ -290,13 +290,13 @@ bs & final p@1 & final p@2 & mean reward \\
 \midrule
 3 & 43.33 & 56.67 & 0.4333 \\
 \textbf{16} & \textbf{53.33} & \textbf{73.33} & \textbf{0.5333} \\
-32 & 50.00 & 60.00 & 0.5000 \\
+32 & 51.67 & 63.33 & 0.4997 \\
 64 (clean rerun) & 50.00 & 60.00 & 0.5000 \\
 \bottomrule
 \end{tabular}}\newline
 The interrupted \texttt{bs}$=64$ run is reported alongside the clean rerun rather than silently dropped. \\
 \midrule
-Stage~2 finding & \texttt{bs}$=16$ is the new frontier; \texttt{bs}$=32$ and the clean \texttt{bs}$=64$ rerun both plateau at $50.00$\% pass@1 / $0.5000$ mean reward, slightly trailing \texttt{bs}$=16$. Increasing batch beyond $16$ does not improve performance at \texttt{mr}$=10000$. The minimum stable high-performing batch size at this response budget is \texttt{bs}$=16$. \\
+Stage~2 finding & \texttt{bs}$=16$ is the new frontier; \texttt{bs}$=32$ and the clean \texttt{bs}$=64$ rerun both plateau at around $50.00$\% pass@1 / $0.5000$ mean reward, slightly trailing \texttt{bs}$=16$. Increasing batch beyond $16$ does not improve performance at \texttt{mr}$=10000$. The minimum stable high-performing batch size at this response budget is \texttt{bs}$=16$. \\
 \midrule
 Stage~3 blueprints \& execution & Two \texttt{mr}$=8000$ blueprints (\texttt{bs}$\in\{8,16\}$) and five \texttt{mr}$=12000$ blueprints (\texttt{bs}$\in\{1,2,4,8,16\}$) dispatched as seven parallel PAI jobs. All seven reached step~60 without infrastructure faults. \\
 \midrule
