@@ -1,10 +1,12 @@
 \subsection{Shared-Parameter Multi-Agent Training}
 
-AgentJet provides a researcher-friendly architecture for shared-parameter multi-agent training.
-When adopting this paradigm, all trainable agents share the same model as their brain,
-each agent making decisions independently based on its own observation.
-However, shared-parameter training does not exclude the participation of static (non-trainable) LLM agents
-as part of the environment, which can serve as opponents, collaborators, reward judges, or subagents.
+
+AgentJet provides a researcher-friendly architecture for shared-parameter Multi-Agent Reinforcement Learning (MARL).
+Under this paradigm, all trainable agents share a common model, with each agent making decisions independently based on its own observations. Notably, shared-parameter RL does not preclude the participation of static (non-trainable) LLM agents within the environment; such agents can serve as opponents, collaborators, reward judges, or subagents.
+More specifically, this experiment employs a \textbf{1-server-1-client} swarm RL network, in which a single server hosts both the shared-parameter LLM and its optimizer.
+
+
+
 
 \subsubsection{Werewolves RPG Reinforcement Learning}
 \label{sec:shared-werewolves}
@@ -91,7 +93,7 @@ A significant role-playing improvement is observed over the course of training, 
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{fig/werewolf_case_deception.png}
+\includegraphics[width=0.7\linewidth]{fig/werewolf_case_deception.png}
 \caption{Token-level visualization (rendered by AgentJet's Beast-Logger) of werewolf behavior before and after fine-tuning. Left: once voted out, the base model openly confesses. Right: the fine-tuned agent instead emits a deceptive \texttt{generate\_response}.}
 \label{fig:werewolf_case_deception}
 \end{figure}

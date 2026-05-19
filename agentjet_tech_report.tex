@@ -34,12 +34,12 @@
   on line, arc=2pt, boxrule=0.4pt, boxsep=0pt,
   left=2.5pt, right=2.5pt, top=0.6pt, bottom=0.6pt,
   colback=#1!12, colframe=#1!55!black, coltext=#1!42!black,
-  fontupper=\sffamily\scriptsize\bfseries}
+  fontupper=\sffamily\fontsize{9.1}{8.91}\selectfont\bfseries}
 \newcommand{\role}[1]{%
   \ifcsname rolecol@#1\endcsname
-    \rolebox[\csname rolecol@#1\endcsname]{#1}%
+    \rolebox[\csname rolecol@#1\endcsname]{\makebox[2em][c]{\strut#1}}%
   \else
-    \rolebox{#1}%
+    \rolebox{\makebox[2em][c]{\strut#1}}%
   \fi}
 \expandafter\def\csname rolecol@ww\endcsname{red}
 \expandafter\def\csname rolecol@vl\endcsname{blue}
@@ -52,7 +52,7 @@
 \title{AgentJet: A Flexible Swarm Training Framework for Agentic Reinforcement Learning}
 
 \author{
-  Qingxu Fu\thanks{This work was conducted at Tongyi Lab, Alibaba Group. Correspondence: \texttt{\{fuqingxu.fqx, liuboyin.lby, taoshuchang.tsc\}@alibaba-inc.com}} \\
+  Qingxu Fu\thanks{This work was conducted at Tongyi Lab, Alibaba Group. Correspondence: \texttt{\{fuqingxu.fqx, liuboyin.lby, taoshuchang.tsc, liuzhaoyang.lzy, dingbolin.dbl\}@alibaba-inc.com}} \\
   Tongyi Lab, Alibaba Group \\
   \And
   Boyin Liu \\

@@ -106,15 +106,4 @@ agent efficiently (\texttt{batch\_size} from $1$ to $64$), and determine whether
 \end{itemize}
 \end{tcolorbox}
 
-\paragraph{Verl configuration mapping.}
-The auto-research agent translates the high-level \texttt{ajet} hyperparameters listed above into the underlying verl trainer configuration via the JSONC mapping at \texttt{ajet/default\_config/verl/config\_auto\_convertion\_verl.jsonc}. The mapping is reproduced in Listing~\ref{lst:ajet_verl_mapping} below; A3R relies on it to fill out per-experiment YAMLs without the researcher needing to know verl's internal field names. Notably, \texttt{ajet.trainer\_common.mini\_batch\_num} maps to \texttt{actor\_rollout\_ref.actor.override\_ppo\_mini\_batch\_num}, \texttt{ajet.trainer\_common.ppo\_epochs} maps to \texttt{actor\_rollout\_ref.actor.ppo\_epochs}, and \texttt{ajet.data.train\_batch\_size} / \texttt{ajet.data.max\_response\_length} map directly to the \texttt{data.*} keys, so the constraints in the box above translate into a small, well-localized YAML diff per experiment.
-
-\begin{figure}[h]
-\centering
-\begin{minipage}{0.95\linewidth}
-\scriptsize
-\verbatiminput{agentjet_sourcecode_and_docs/ajet/default_config/verl/config_auto_convertion_verl.jsonc}
-\end{minipage}
-\caption{\texttt{ajet/default\_config/verl/config\_auto\_convertion\_verl.jsonc}: the mapping from \texttt{ajet} hyperparameter names (used in the research objective and blueprints) to verl trainer configuration paths.}
-\label{lst:ajet_verl_mapping}
-\end{figure}
+\

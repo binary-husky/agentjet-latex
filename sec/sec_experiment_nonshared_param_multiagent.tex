@@ -1,10 +1,8 @@
 \subsection{Non-Shared Parameter Multi-Agent Training}
 
-While shared-parameter training enables efficient learning for homogeneous agent teams,
-many scenarios require heterogeneous agents with distinct objectives, capabilities, or adversarial relationships.
-Non-shared parameter multi-agent training allows each agent (or agent group) to maintain independent model weights,
-enabling the study of emergent behaviors in competitive, cooperative, or mixed-motive environments.
-AgentJet Swarm supports this paradigm by allocating separate swarm server nodes for each trainable model.
+While shared-parameter training enables efficient learning for homogeneous agent teams, many real-world scenarios require heterogeneous agents with distinct objectives, capabilities, or adversarial relationships.
+Non-shared-parameter multi-agent training allows each agent (or each agent group) to maintain independent model weights, thereby facilitating the study of emergent behaviors in competitive, cooperative, or mixed-cooperative-competitive environments.
+AgentJet Swarm supports this paradigm by allocating dedicated swarm server nodes to each trainable model. In these experiments, we adopt a \textbf{many-server-1-client} swarm network configuration.
 
 
 \subsubsection{Adversarial Werewolves RPG Reinforcement Learning}
@@ -15,7 +13,7 @@ which limited the diversity of learned behaviors and strategies.
 With AgentJet Swarm, we can now study how to train different models to allow agents learn collaboration and competition in the same tasks.
 Note that we still focus on \textbf{cooperation}, where all trainable models stay in the same faction.
 
-%       |     trainable model  |     model controlled role    |     non-trainable (235B)       |     success rate (initial)      |    success rate (fianl)        |
+%       |     trainable model  |     model Trained Role    |     non-trainable (235B)       |     success rate (initial)      |    success rate (fianl)        |
 % ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 %       |      M1 (14B-Lora)   |      \text{ht}, \text{vl}    |                                |                                 |                                |
 % exp 1 | ----------------------- -----------------------     |     opponents: { \text{ww} }   |           0.2245                |              0.3045            |
@@ -45,7 +43,7 @@ Note that we still focus on \textbf{cooperation}, where all trainable models sta
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{clllcc}
 \toprule
-\textbf{Exp} & \textbf{Trainable Model} & \textbf{Controlled Role} & \textbf{Non-trainable (235B)} & \textbf{Initial SR} & \textbf{Final SR} \\
+\textbf{Exp} & \textbf{Trainable Model} & \textbf{Trained Role} & \textbf{Non-trainable (235B)} & \textbf{Initial SR} & \textbf{Final SR} \\
 \midrule
 \multirow{2}{*}{1} & M1 (14B-LoRA, 4 GPUs) & \role{ht}, \role{vl} & \multirow{2}{*}{opponents: \{\role{ww}\}} & \multirow{2}{*}{22.5} & \multirow{2}{*}{30.5} \\
                    & M2 (14B-LoRA, 4 GPUs) & \role{wt}, \role{sr} & & & \\

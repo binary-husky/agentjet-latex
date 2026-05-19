@@ -6,7 +6,7 @@ Each task brings its own runtime: AppWorld requires a containerized execution ba
 In a monolithic trainer the two stacks would have to coexist inside the same process, causing dependency conflicts and unstable rollouts.
 AgentJet sidesteps this entirely: the AppWorld and AIME swarm clients run in separate environments and stream rollouts to a shared swarm server, which performs unified policy gradient updates over the mixed batch.
 
-In this experiment we train Qwen3-8B with GRPO on a single 8-GPU node. The cocktail run attaches two swarm clients (AppWorld and AIME) to one swarm server, with a per-step batch of 16 AppWorld trajectories plus 16 AIME trajectories and GRPO group size 8. We compare it against two separate single-task runs (AppWorld only, AIME only) that use a per-step batch of 32 trajectories and otherwise share the same model, optimizer, and hardware.
+In this experiment we train Qwen3-8B with GRPO on a single 8-GPU node. The cocktail run attaches 2 swarm clients (AppWorld and AIME) to one swarm server, with a per-step batch of 16 AppWorld trajectories plus 16 AIME trajectories and GRPO group size 8. We compare it against two separate single-task runs (AppWorld only, AIME only) that use a per-step batch of 32 trajectories and otherwise share the same model, optimizer, and hardware.
 
 \begin{figure}[t]
 \centering
