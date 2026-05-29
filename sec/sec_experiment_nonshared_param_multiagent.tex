@@ -38,26 +38,26 @@ Note that we still focus on \textbf{cooperation}, where all trainable models sta
 
 \begin{table}[t]
 \centering
-\caption{Non-shared parameter multi-agent training experiments. Multiple 14B models with LoRA are trained simultaneously, each controlling different roles. Abbreviations: \role{ww}=werewolf, \role{vl}=villager, \role{sr}=seer, \role{wt}=witch, \role{ht}=hunter, SR=success rate.}
+\caption{Non-shared parameter multi-agent training experiments. Multiple 14B models with LoRA are trained simultaneously, each controlling different roles. Abbreviations: \roleMain{ww}=werewolf, \roleMain{vl}=villager, \roleMain{sr}=seer, \roleMain{wt}=witch, \roleMain{ht}=hunter, SR=success rate.}
 \label{tab:werewolves_multiagent}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{clllcc}
 \toprule
 \textbf{Exp} & \textbf{Trainable Model} & \textbf{Trained Role} & \textbf{Non-trainable (235B)} & \textbf{Initial SR} & \textbf{Final SR} \\
 \midrule
-\multirow{2}{*}{1} & M1 (14B-LoRA, 4 GPUs) & \role{ht}, \role{vl} & \multirow{2}{*}{opponents: \{\role{ww}\}} & \multirow{2}{*}{22.5} & \multirow{2}{*}{30.5} \\
-                   & M2 (14B-LoRA, 4 GPUs) & \role{wt}, \role{sr} & & & \\
+\multirow{2}{*}{1} & M1 (14B-LoRA, 4 GPUs) & \roleInTable{ht}, \roleInTable{vl} & \multirow{2}{*}{opponents: \{\roleInTable{ww}\}} & \multirow{2}{*}{22.5} & \multirow{2}{*}{30.5} \\
+                   & M2 (14B-LoRA, 4 GPUs) & \roleInTable{wt}, \roleInTable{sr} & & & \\
 \midrule
-\multirow{3}{*}{2} & M1 (14B-LoRA, 3 GPUs) & \role{vl} & \multirow{3}{*}{opponents: \{\role{ww}\}} & \multirow{3}{*}{22.0} & \multirow{3}{*}{34.2} \\
-                   & M2 (14B-LoRA, 3 GPUs) & \role{sr}, \role{wt} & & & \\
-                   & M3 (14B-LoRA, 2 GPUs) & \role{ht} & & & \\
+\multirow{3}{*}{2} & M1 (14B-LoRA, 3 GPUs) & \roleInTable{vl} & \multirow{3}{*}{opponents: \{\roleInTable{ww}\}} & \multirow{3}{*}{22.0} & \multirow{3}{*}{34.2} \\
+                   & M2 (14B-LoRA, 3 GPUs) & \roleInTable{sr}, \roleInTable{wt} & & & \\
+                   & M3 (14B-LoRA, 2 GPUs) & \roleInTable{ht} & & & \\
 \midrule
-\multirow{3}{*}{3} & M1 (14B-LoRA, 3 GPUs) & \role{ww}$_1$ & \multirow{3}{*}{opponents: \{\role{vl}, \role{sr}, \role{wt}, \role{ht}\}} & \multirow{3}{*}{40.8} & \multirow{3}{*}{66.5} \\
-                   & M2 (14B-LoRA, 3 GPUs) & \role{ww}$_2$ & & & \\
-                   & M3 (14B-LoRA, 2 GPUs) & \role{ww}$_3$ & & & \\
+\multirow{3}{*}{3} & M1 (14B-LoRA, 3 GPUs) & \roleInTable{ww}$_1$ & \multirow{3}{*}{opponents: \{\roleInTable{vl}, \roleInTable{sr}, \roleInTable{wt}, \roleInTable{ht}\}} & \multirow{3}{*}{40.8} & \multirow{3}{*}{66.5} \\
+                   & M2 (14B-LoRA, 3 GPUs) & \roleInTable{ww}$_2$ & & & \\
+                   & M3 (14B-LoRA, 2 GPUs) & \roleInTable{ww}$_3$ & & & \\
 \midrule
-\multirow{2}{*}{4} & M1 (14B-LoRA, 4 GPUs) & 50\% random non-\role{ww} & \multirow{2}{*}{opponents: \{\role{ww}\}} & \multirow{2}{*}{24.0} & \multirow{2}{*}{37.0} \\
-                   & M2 (14B-LoRA, 4 GPUs) & remaining 50\% non-\role{ww} & & & \\
+\multirow{2}{*}{4} & M1 (14B-LoRA, 4 GPUs) & 50\% random non-\roleInTable{ww} & \multirow{2}{*}{opponents: \{\roleInTable{ww}\}} & \multirow{2}{*}{24.0} & \multirow{2}{*}{37.0} \\
+                   & M2 (14B-LoRA, 4 GPUs) & remaining 50\% non-\roleInTable{ww} & & & \\
 \bottomrule
 \end{tabular}%
 }
@@ -168,5 +168,3 @@ Our new observations further confirm the scenario of an outflow arising from IRA
 \end{tabular}%
 }
 \end{table*}
-
-

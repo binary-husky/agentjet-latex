@@ -9,6 +9,7 @@
 *.lot
 *.fls
 *.fdb_latexmk
+*.xdv
 *.synctex.gz
 *.synctex(busy)
 

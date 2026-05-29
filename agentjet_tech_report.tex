@@ -35,12 +35,19 @@
   left=2.5pt, right=2.5pt, top=0.6pt, bottom=0.6pt,
   colback=#1!12, colframe=#1!55!black, coltext=#1!42!black,
   fontupper=\sffamily\fontsize{9.1}{8.91}\selectfont\bfseries}
-\newcommand{\role}[1]{%
+\newcommand{\roleInTable}[1]{%
   \ifcsname rolecol@#1\endcsname
     \rolebox[\csname rolecol@#1\endcsname]{\makebox[2em][c]{\strut#1}}%
   \else
     \rolebox{\makebox[2em][c]{\strut#1}}%
   \fi}
+\newcommand{\roleMain}[1]{%
+  \ifcsname rolecol@#1\endcsname
+    \rolebox[\csname rolecol@#1\endcsname]{#1}%
+  \else
+    \rolebox{#1}%
+  \fi}
+\newcommand{\role}[1]{\roleInTable{#1}}
 \expandafter\def\csname rolecol@ww\endcsname{red}
 \expandafter\def\csname rolecol@vl\endcsname{blue}
 \expandafter\def\csname rolecol@sr\endcsname{teal}

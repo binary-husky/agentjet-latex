@@ -70,7 +70,7 @@ This pathway is ideal for exploring new research directions and following the fa
 (2) Second, researchers can easily attach existing agents can for RL training even if these agents are hidden in blackbox (such as ClaudeCode), or designed as passive responder (such as OpenClaw).
 This makes it possible to RL-finetune production agents without rewriting their core logic.
 (3) Third, RL tasks originally developed in other frameworks (e.g., OpenAI Gym, Gymnasium, or custom research codebases) can be ported to swarm-compatible clients for cross algorithm comparison.
-(4) Fourth, rerouting \emph{non-Python agents} into AgentJet's framwork.
+(4) Fourth, rerouting \emph{non-Python agents} into AgentJet's framework.
 Agents implemented in other languages (TypeScript, Rust, Go) or deployed as external services can participate in swarm training, enabling organizations to train agents built on diverse technology stacks without rewriting them in Python.
 
 \begin{figure}[htbp]
@@ -89,8 +89,8 @@ Figure~\ref{fig:spy_game_rl_compare} shows the resulting training dynamics for t
 Limitation: AgentJet's vibe training module, while effective at establishing a working training loop from natural language, offers no built-in safeguard against reward hacking.
 Inspecting the rollout trajectories, we found that the agents had converged on a degenerate strategy: rather than producing genuinely informative descriptions, players largely paraphrased or outright echoed prior players' speech.
 This is because the paraphrasing behavior is not penalized by the reward function.
-Then a short patch is applied to the vibe training module to detect players' description repeatition and fix the reward function.
-The blue curves in Figure~\ref{fig:spy_game_rl_compare} show the patched run over the same step range. Without intervention, mean reward sits artificially high from the first step ($\approx 0.73$) as agents pad their replies with copied content. With the patched reward, training instead starts from a strongly negative reward ($\approx -0.10$) and is already climbing back through zero by step~$39$ (it eventually recovers to $\approx 0.90$ over $\sim$$90$ total steps); policy entropy first expands as the agent explores away from the copying attractor before contracting later in training, indicating that the agent is learning to describe the word concisely rather than mimic its peers.
+Then a short patch is applied to the vibe training module to detect players' description repetition and fix the reward function.
+The blue curves in Figure~\ref{fig:spy_game_rl_compare} show the patched run over the same step range. Without intervention, mean reward sits artificially high from the first step ($\approx 0.73$) as agents pad their replies with copied content. With the patched reward, training instead starts from a strongly negative reward ($\approx -0.10$) and is already climbing back through zero by step~$39$ (it eventually recovers to $\approx 0.90$ over $\sim 90$ total steps); policy entropy first expands as the agent explores away from the copying attractor before contracting later in training, indicating that the agent is learning to describe the word concisely rather than mimic its peers.
 
 
 
