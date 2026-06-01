@@ -2,16 +2,16 @@
 \section{Automated Research}
 \label{sec:auto_research}
 
-Artificial intelligence research assistance in the LLM reinforcement learning domain is increasingly important as training pipelines grow more complex and experiments scale up.
-On one hand, classic RL research typically involves only a few dozen hyperparameters, but LLM RL frameworks can easily encompass hundreds of core training hyperparameters due to hardware, model, and algorithmic diversity.
-There are always clusters of settings whose impact on experiments remains unknown until ablation studies are performed (for example, vLLM has many engine arguments rumored to cause RL failures in the community, yet little evidence exists to support or refute these claims), and it has become a substantial burden for human researchers to investigate whether seemingly trivial settings can actually cause significant deviations.
-On the other hand, most agentic training setups are bundled with sophisticated external services, e.g., sandboxes, search services, reward models, and application simulators. These external dependencies are irrelevant to research innovation, yet a minor glitch or misconfiguration can nullify algorithmic advances entirely.
-That is why we introduce automated research pipelines in AgentJet: to offload the tedious yet critical tasks of hyperparameter investigation, infrastructure debugging, and systematic ablation to autonomous agents, freeing researchers to focus on algorithmic innovation rather than engineering overhead.
+Artificial intelligence research assistance for LLM reinforcement learning is increasingly important as training pipelines become more complex and experiments scale up.
+On the one hand, conventional RL research typically involves only a few dozen hyperparameters, whereas LLM RL frameworks can include hundreds of core training hyperparameters because of hardware, model, and algorithmic diversity.
+Groups of settings often have unknown effects until ablation studies are performed. For example, many vLLM engine arguments are suspected in the community to cause RL failures, yet little evidence exists to support or refute these claims. As a result, determining whether seemingly minor settings can cause significant deviations has become a substantial burden for human researchers.
+On the other hand, most agentic training setups are bundled with sophisticated external services, such as sandboxes, search services, reward models, and application simulators. These external dependencies are orthogonal to research innovation, yet a minor failure or misconfiguration can invalidate algorithmic advances entirely.
+For this reason, we introduce automated research pipelines in AgentJet: they offload tedious but critical tasks, including hyperparameter investigation, infrastructure debugging, and systematic ablation, to autonomous agents, allowing researchers to focus on algorithmic innovation rather than engineering overhead.
 
 
-AgentJet's swarm architecture enables two complementary agent-assisted capabilities that facilitate RL academic research:
+The swarm architecture of AgentJet enables two complementary agent-assisted capabilities that facilitate RL academic research:
 \begin{enumerate}
-\item \emph{AgentJet Vibe training}, which enables researchers to rapidly create new RL tasks, test and deploy external training dependences (such as LLM-As-Judge reward services and Appworld services) without human attention, convert agentic loops (no matter whitebox or blackbox, user-in-loop or fully autonomous) into trainable pipelines, and even migrate tasks from other frameworks.
+\item \emph{AgentJet vibe training}, which enables researchers to rapidly create new RL tasks, test and deploy external training dependencies (such as LLM-as-judge reward services and AppWorld services) with limited human attention, convert agentic loops (white-box or black-box, human-in-the-loop or fully autonomous) into trainable pipelines, and migrate tasks from other frameworks.
 \item \emph{AgentJet Alpha Auto Research (A3R) module}, which enables long-running autonomous research projects with parallel experiment execution, efficient GPU cluster utilization, and cost-effective automation powered by fully open-source models and coding agents.
 \end{enumerate}
 
@@ -35,42 +35,42 @@ configure distributed training infrastructure,
 and debug failures across all of these components
 before an experiment can begin.
 AgentJet addresses this barrier through \emph{vibe training}.
-The classic RL frameworks' significant drawback is that even the minimum change in the agent loop or reward design will cause a complete reboot of the entire training process.
-In contrast, AgentJet's unique swarm training framework fully decouples agent logic and
-reduces the time required to applying agent modifications from minutes to just a few seconds,
-allowing any coding agents to take over the agent develop process and establish a rapid agent loop and reward iteration cycle for reinforcement learning.
+A significant drawback of conventional RL frameworks is that even a small change in the agent loop or reward design may require a complete reboot of the training process.
+In contrast, the AgentJet swarm training framework fully decouples agent logic from model optimization and
+reduces the time required to apply agent modifications from minutes to a few seconds,
+allowing coding agents to take over the agent development process and establish a rapid iteration cycle for agent loops and rewards in reinforcement learning.
 
-% The simplicity of AgentJet's swarm design is what makes vibe training feasible compared to other language model RL frameworks.
-A typical method use AgentJet vibe training module is as follows:
-(1) Firstly, researchers start by describing a training task in natural language,
+% The simplicity of the AgentJet swarm design is what makes vibe training feasible compared to other language model RL frameworks.
+A typical workflow using the AgentJet vibe training module is as follows:
+(1) First, researchers describe a training task in natural language,
 specifying the environment dynamics, agent objectives, and reward criteria, and important training settings such as the number of GPUs to allocate.
-(2) Secondly, the vibe training module spawn and monitor an coding agent to progressively
-read swarm training manuals, create swarm client node, download or mock training and test dataset, and establish reward function or llm-grader using OpenJudge.
-(3) Thirdly, the correctness of the training loop still needs to be verified in the real training cycle.
-At this stage, the vibe training module initialize the swarm server node(s) in the background,
-then attach the swarm client(s) to the training network, and start the training process.
+(2) Second, the vibe training module spawns and monitors a coding agent to progressively
+read swarm training manuals, create swarm client nodes, download or mock training and test datasets, and establish a reward function or LLM grader using OpenJudge.
+(3) Third, the correctness of the training loop still needs to be verified in a real training cycle.
+At this stage, the vibe training module initializes the swarm server node(s) in the background,
+then attaches the swarm client(s) to the training network and starts the training process.
 Whenever a failure is encountered and a patch is applied,
-AgentJet client node can choose between (i) restart itself and re-attach to the swarm (this cycle takes only seconds) or
-(ii) restart itself, but meanwhile also send a "force-restart" instruction the next time it attach to the swarm server,
-so as to reset everything (this cycle takes minutes).
-(4) Fourthly, the training process will be left running after all problems are resolved, waiting for human researcher to check the final training curve or present additional requirements.
+an AgentJet client node can choose between (i) restarting itself and reattaching to the swarm, which takes only seconds, or
+(ii) restarting itself while also sending a ``force-restart'' instruction the next time it attaches to the swarm server,
+thereby resetting the full training process, which takes minutes.
+(4) Fourth, after all problems are resolved, the training process is left running until a human researcher checks the final training curve or provides additional requirements.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% here
 
 
-AgentJet vibe training module does not start from zero,
-instead, AgentJet uses a group of swarm utilization skills to guide and manipute coding agents powered by community coding agents,
-such as OpenCode~\cite{opencode2025}, ClaudeCode, etc.
+The AgentJet vibe training module does not start from scratch.
+Instead, AgentJet uses a set of swarm utilization skills to guide and control coding agents from the broader community,
+such as OpenCode~\cite{opencode2025} and ClaudeCode.
 The entire vibe training procedure can be completed on a CPU-only laptop with network connection to a remote swarm server.
 
 
-AgentJet's vibe training module enables four distinct pathways for constructing RL training pipelines.
+The AgentJet vibe training module enables four distinct pathways for constructing RL training pipelines.
 (1) First, researchers can create new RL tasks from scratch by describing a novel training task in natural language, specifying the environment dynamics, agent workflow, and reward criteria, and receiving a complete, runnable training client.
 This pathway is ideal for exploring new research directions and following the fail-fast philosophy to quickly identify directions that are not feasible.
-(2) Second, researchers can easily attach existing agents can for RL training even if these agents are hidden in blackbox (such as ClaudeCode), or designed as passive responder (such as OpenClaw).
-This makes it possible to RL-finetune production agents without rewriting their core logic.
-(3) Third, RL tasks originally developed in other frameworks (e.g., OpenAI Gym, Gymnasium, or custom research codebases) can be ported to swarm-compatible clients for cross algorithm comparison.
-(4) Fourth, rerouting \emph{non-Python agents} into AgentJet's framework.
+(2) Second, researchers can attach existing agents for RL training even if these agents are hidden in black-box systems, such as ClaudeCode, or designed as passive responders, such as OpenClaw.
+This makes it possible to RL fine-tune production agents without rewriting their core logic.
+(3) Third, RL tasks originally developed in other frameworks (e.g., OpenAI Gym, Gymnasium, or custom research codebases) can be ported to swarm-compatible clients for cross-algorithm comparison.
+(4) Fourth, researchers can reroute \emph{non-Python agents} into the AgentJet framework.
 Agents implemented in other languages (TypeScript, Rust, Go) or deployed as external services can participate in swarm training, enabling organizations to train agents built on diverse technology stacks without rewriting them in Python.
 
 \begin{figure}[htbp]
@@ -86,11 +86,11 @@ and two training modes: cooperative (civilians share a trainable 7B model while 
 and adversarial (both teams use separate trainable 7B models on two swarm servers).
 Figure~\ref{fig:spy_game_rl_compare} shows the resulting training dynamics for the cooperative configuration: without human intervention (red), the trainable 7B civilian policy lifts mean reward from $0.73$ to $0.96$ across $39$ GRPO steps, while policy entropy contracts (notably after step~28).
 
-Limitation: AgentJet's vibe training module, while effective at establishing a working training loop from natural language, offers no built-in safeguard against reward hacking.
-Inspecting the rollout trajectories, we found that the agents had converged on a degenerate strategy: rather than producing genuinely informative descriptions, players largely paraphrased or outright echoed prior players' speech.
-This is because the paraphrasing behavior is not penalized by the reward function.
-Then a short patch is applied to the vibe training module to detect players' description repetition and fix the reward function.
-The blue curves in Figure~\ref{fig:spy_game_rl_compare} show the patched run over the same step range. Without intervention, mean reward sits artificially high from the first step ($\approx 0.73$) as agents pad their replies with copied content. With the patched reward, training instead starts from a strongly negative reward ($\approx -0.10$) and is already climbing back through zero by step~$39$ (it eventually recovers to $\approx 0.90$ over $\sim 90$ total steps); policy entropy first expands as the agent explores away from the copying attractor before contracting later in training, indicating that the agent is learning to describe the word concisely rather than mimic its peers.
+One limitation is that the AgentJet vibe training module, while effective at establishing a working training loop from natural language, offers no built-in safeguard against reward hacking.
+Inspecting the rollout trajectories, we found that the agents had converged on a degenerate strategy: rather than producing genuinely informative descriptions, players largely paraphrased or directly echoed prior speech from other players.
+This occurs because the reward function does not penalize paraphrasing behavior.
+We then applied a short patch to the vibe training module to detect repeated player descriptions and fix the reward function.
+The blue curves in Figure~\ref{fig:spy_game_rl_compare} show the patched run over the same step range. Without the patch, mean reward remains artificially high from the first step ($\approx 0.73$) as agents pad their replies with copied content. With the patched reward, training instead starts from a strongly negative reward ($\approx -0.10$) and is already climbing back through zero by step~$39$ (it eventually recovers to $\approx 0.90$ over $\sim 90$ total steps); policy entropy first expands as the agent explores away from the copying attractor before contracting later in training, indicating that the agent is learning to describe the word concisely rather than mimic its peers.
 
 
 
@@ -104,12 +104,12 @@ The blue curves in Figure~\ref{fig:spy_game_rl_compare} show the patched run ove
 \label{fig:auto_research_architecture}
 \end{figure}
 
-AgentJet vibe training module is specialized at the engineering of agent loop innovations and the establishment of task baselines. Nevertheless, this is not enough for in-depth reinforcement research.
-Many auto research projects emerging in the community are unable to satisfy the requirements of reinforcement learning research.
-(1) A RL experiment usually last 10+ hours if not days, which require the auto-research agent to manage long-running tasks efficiently.
-(2) Researchers often need to run multiple experiments in parallel for ablation studies, managing multiple servers or interacting with GPU cluster APIs, which require the auto-research agent to form hierarchical multi-agent structure and collabrate across different machines.
+The AgentJet vibe training module is specialized for engineering agent-loop innovations and establishing task baselines. Nevertheless, this capability is not sufficient for in-depth reinforcement learning research.
+Many emerging auto-research projects in the community cannot satisfy the requirements of reinforcement learning research.
+(1) An RL experiment usually lasts more than 10 hours, and sometimes several days, which requires the auto-research agent to manage long-running tasks efficiently.
+(2) Researchers often need to run multiple experiments in parallel for ablation studies, manage multiple servers, or interact with GPU cluster APIs, which requires the auto-research agent to form a hierarchical multi-agent structure and collaborate across machines.
 
-In AgentJet framework, we present AgentJet Alpha Auto Research (A3R) module to assist RL researchers to convert ideas into solid experimental results and fully utilize multiple GPU servers to explore more possibilities simutainously.
+Within the AgentJet framework, we present the AgentJet Alpha Auto Research (A3R) module to help RL researchers convert ideas into reliable experimental results and use multiple GPU servers to explore more possibilities simultaneously.
 
 
 \begin{figure*}[htbp]
@@ -179,21 +179,21 @@ In AgentJet framework, we present AgentJet Alpha Auto Research (A3R) module to a
 \end{figure*}
 
 
-In general, A3R module employs two types of agents to work collaboratively.
-(1) \textbf{Leader} agent, an agent that plays the role of the chief scientist who makes hypothesis, designs experiments, dispatch work, collect results, and then draw conclusions or design the next stage of experiments. There is no hardware requirement for the leader agent.
-(2) \textbf{Worker} agent, an agent that runs specific experiment according to leader's requirements. The worker agents must run on GPU servers.
+A3R employs two types of agents that work collaboratively.
+(1) The \textbf{leader} agent plays the role of a chief scientist that forms hypotheses, designs experiments, dispatches work, collects results, and then draws conclusions or designs the next stage of experiments. There is no hardware requirement for the leader agent.
+(2) The \textbf{worker} agent runs a specific experiment according to the requirements of the leader agent. Worker agents must run on GPU servers.
 
-A3R has capability to run parallel long-running experiments across multiple distributed servers. Depending on the choice of the user,
-A3R can either use cloud server cluster APIs or regular SSH to reach to GPU servers and dispatch experiments. To coordinate the distributed experiments on multiple devices, A3R depends on \textbf{experiment blueprints} as the primary media for communication between the leader and worker agents.
+A3R can run long-running experiments in parallel across multiple distributed servers. Depending on the user choice,
+A3R can use either cloud cluster APIs or regular SSH to access GPU servers and dispatch experiments. To coordinate distributed experiments across multiple devices, A3R uses \textbf{experiment blueprints} as the primary medium for communication between the leader and worker agents.
 Each experiment blueprint is a document containing the following sections:
 
 \begin{enumerate}
-    \item \textbf{Purpose.} The experiment's objective, hypothesis, and controlled variables.
+    \item \textbf{Purpose.} The objective, hypothesis, and controlled variables of the experiment.
     \item \textbf{Codebase.} The absolute path to the experiment code.
-    \item \textbf{Virtual Environment.} The primary python virtual environment path.
+    \item \textbf{Virtual Environment.} The primary Python virtual environment path.
     \item \textbf{Configuration.} The path to the configuration file (usually YAML) specifying model, dataset, training algorithm, and all hyperparameters.
-    \item \textbf{Command.} The shell command to prepare and start training. Only for reference (for reference only, as the worker agent may need to modify it according to runtime conditions).
-    \item \textbf{Result Directory.} The path where the worker agent should write current results when the experiment is finished or failed in a unrecoverable way.
+    \item \textbf{Command.} The shell command used to prepare and start training. This command is for reference only, as the worker agent may need to modify it according to runtime conditions.
+    \item \textbf{Result Directory.} The path where the worker agent should write current results when the experiment finishes or fails in an unrecoverable way.
     \item \textbf{Time Budget.} The maximum allowed runtime, after which the experiment is terminated by force.
     \item \textbf{Additional Notes.} Any additional information relevant to the experiment, such as environment preparation steps, key configuration references, and pre-experiment predictions.
 \end{enumerate}
@@ -210,10 +210,10 @@ This standardized format ensures that blueprints are both human-auditable and ma
 \STATE A leader agent is created to orchestrate the entire research project.
 \STATE The leader agent decomposes the research topic and sketches a multi-stage experimental plan. At each stage, the leader agent plans a set of experiments to be carried out. For each experiment, the leader agent generates a detailed specification document, which we refer to as an \textbf{experiment blueprint}, containing key information such as the experiment purpose, codebase path, time budget, GPU requirements, and the recommended command line to start the experiment. Once the blueprints are generated, the leader agent uses server cluster APIs or regular SSH to deliver them to the participating GPU servers and initializes a number of \textbf{worker} agents on these servers equal to the number of blueprints.
 \STATE On each distributed server, the \textbf{worker} agent conducts the experiment according to the blueprint assigned to it. Depending on the sophistication of the experiment, the worker agent may need to complete preparation jobs such as setting up the workspace, installing dependencies, and preparing datasets.
-\STATE Once preparation is finished, the worker agent launches the training process and continuously monitors its progress. It diagnoses and attempts to recover from runtime errors (e.g., out-of-memory failures, GPU resource conflicts, dependency mismatches), enforces the blueprint's time budget, and writes structured intermediate results (validation metrics, training curves, and logs) to a shared result directory.
-\STATE Meanwhile, the leader agent polls the result directories of all dispatched experiments at regular intervals. As each experiment finishes, the leader ingests the structured results and accumulates them into the current stage's findings, while still-running experiments continue without interruption.
+\STATE Once preparation is finished, the worker agent launches the training process and continuously monitors its progress. It diagnoses and attempts to recover from runtime errors (e.g., out-of-memory failures, GPU resource conflicts, dependency mismatches), enforces the time budget of the blueprint, and writes structured intermediate results (validation metrics, training curves, and logs) to a shared result directory.
+\STATE Meanwhile, the leader agent polls the result directories of all dispatched experiments at regular intervals. As each experiment finishes, the leader ingests the structured results and accumulates them into the findings of the current stage, while still-running experiments continue without interruption.
 \STATE Once all experiments in a stage complete, the leader agent synthesizes their results into a stage conclusion document, compares the observed outcome against the pre-registered contingency plan, and then decides whether the findings are conclusive enough to end the research project or whether further experimentation is warranted (in which case the loop returns to step~3).
-\STATE In the final phase, the leader agent writes either a short experiment report or a full academic paper according to the user's requirement, using the core experimental discoveries to populate comprehensive tables and figures. The leader agent then pauses, waiting for the human researcher to provide further instructions.
+\STATE In the final phase, the leader agent writes either a short experiment report or a full academic paper according to the user requirement, using the core experimental discoveries to populate comprehensive tables and figures. The leader agent then pauses and waits for the human researcher to provide further instructions.
 \end{algorithmic}
 \end{algorithm}
 
@@ -222,11 +222,11 @@ This standardized format ensures that blueprints are both human-auditable and ma
 
 \subsubsection{Advantages of A3R}
 
-A3R inherits much of its reliability from AgentJet's existing swarm infrastructure, and a few additional design choices proved decisive in the case studies above.
+A3R inherits much of its reliability from the existing swarm infrastructure of AgentJet, and a few additional design choices proved decisive in the case studies above.
 
 
 \textbf{Parallel Experimentation.}
-Most existing auto-research systems are designed around a single workstation and stall as soon as an experiment claims the local GPUs. A3R is built on top of AgentJet's swarm dispatch path: the leader agent ships experiment blueprints to as many GPU servers as the cluster offers, through either cloud cluster APIs or plain SSH.
+Most existing auto-research systems are designed around a single workstation and stall as soon as an experiment claims the local GPUs. A3R is built on top of the AgentJet swarm dispatch path: the leader agent ships experiment blueprints to as many GPU servers as the cluster offers, through either cloud cluster APIs or plain SSH.
 
 
 \textbf{Effective Experiment Supervision.}
@@ -235,7 +235,7 @@ In general, agents without dedicated instructions tend to redirect terminal outp
 
 \textbf{Cost Efficiency.}
 Non-open-source models are too expensive to be used as researcher agents in long-running experiments, limiting the scalability and accessibility of automated research.
-A3R address this problem by reducing the difficulty of points where agents have higher probability to make mistakes. For example, A3R module (1) provides a simpler CLI for remote server manipulation, (2) automatically guides agents back on track when they accidentally get stuck due to network or permission errors.
+A3R addresses this problem by reducing the difficulty of steps where agents are more likely to make mistakes. For example, the A3R module (1) provides a simpler CLI for remote server manipulation and (2) automatically guides agents back on track when they become stuck due to network or permission errors.
 
 Benefiting from these guardrails, each shell step the agent issues is less likely to derail the run, so the per-decision capability bar drops and smaller open-weight models become viable. In practice, A3R can be driven by MiniMax-M2.7 to power both leader and worker agents, which makes A3R both low-cost and free of frontier-API dependencies.
 
@@ -244,13 +244,13 @@ Benefiting from these guardrails, each shell step the agent issues is less likel
 
 \subsubsection{Research Case Studies}
 
-To illustrate how the A3R pipeline transforms a one-paragraph natural-language brief into a fully-fledged ablation study, this subsection walks through a representative case in which the leader agent was asked to identify the minimum stable training batch size for AIME swarm-mode GRPO on Qwen3-8B, and to determine whether the per-turn response budget (\texttt{max\_response\_length\_in\_one\_turn}, abbreviated \texttt{mr}) shifts that minimum. The researcher's original input is the verbatim prompt reproduced in Box~\ref{box:aime_minbs_objective} of Appendix~\ref{app:aime_minbs_objective}; everything that follows: stage decomposition, blueprint authoring, parallel dispatch, crash recovery, and final synthesis: was performed autonomously over roughly three calendar days and 19 PAI jobs. Table~\ref{tab:case_aime_minbs} reproduces, in chronological order, every artefact the leader and worker agents produced.
+To illustrate how the A3R pipeline transforms a one-paragraph natural-language brief into a full ablation study, this subsection walks through a representative case in which the leader agent was asked to identify the minimum stable training batch size for AIME swarm-mode GRPO on Qwen3-8B, and to determine whether the per-turn response budget (\texttt{max\_response\_length\_in\_one\_turn}, abbreviated \texttt{mr}) shifts that minimum. The original input from the researcher is the verbatim prompt reproduced in Box~\ref{box:aime_minbs_objective} of Appendix~\ref{app:aime_minbs_objective}; everything that follows, including stage decomposition, blueprint authoring, parallel dispatch, crash recovery, and final synthesis, was performed autonomously over roughly three calendar days and 19 PAI jobs. Table~\ref{tab:case_aime_minbs} reproduces, in chronological order, every artifact produced by the leader and worker agents.
 
 The case study highlights three properties of A3R that are absent from single-shot prompting: (i)~each stage is \emph{conditional} on the previous one, with the leader narrowing the response-length probe only to the regime that the batch sweep flagged as informative, rather than committing to a fixed grid up front; (ii)~the worker agent absorbs the \texttt{bs}$=64$ interruption at step~30 by writing a partial record and queueing a clean rerun (PAI \texttt{dlcy0znkazok0pvo}) without leader or human intervention; and (iii)~the interrupted run is reported alongside the rerun in the final trace, preserving a complete audit trail rather than silently dropping the failed point.
 
 \begin{table}[H]
 \centering
-\caption{Chronological trace of the AIME minimum-stable-batch-size case study. Each row is a self-contained artefact emitted by either the leader agent (planning, synthesis) or worker agents (execution). All runs use Qwen3-8B + GRPO with \texttt{ppo\_epoch}$=1$, mini-batch num $=1$, 8-GPU FSDP per experiment, and \texttt{total\_training\_steps}$=60$.}
+\caption{Chronological trace of the AIME minimum-stable-batch-size case study. Each row is a self-contained artifact emitted by either the leader agent (planning, synthesis) or worker agents (execution). All runs use Qwen3-8B + GRPO with \texttt{ppo\_epoch}$=1$, mini-batch num $=1$, 8-GPU FSDP per experiment, and \texttt{total\_training\_steps}$=60$.}
 \label{tab:case_aime_minbs}
 \renewcommand{\arraystretch}{1.05}
 \scriptsize
@@ -425,4 +425,4 @@ Final recommendation & \emph{Cheapest stable: \texttt{bs}$=4$, \texttt{mr}$=1200
 
 % \subsubsection{Case Study 6: Training Anomaly Detection}
 
-% The leader agent also investigated the effectiveness of AgentJet's built-in training anomaly detection mechanism, which terminates training runs when reward scores fall below a predefined threshold. This meta-experiment, an automated study of a training framework feature using the framework itself, exemplifies the recursive applicability of the automated research pipeline.
+% The leader agent also investigated the effectiveness of the built-in training anomaly detection mechanism of AgentJet, which terminates training runs when reward scores fall below a predefined threshold. This meta-experiment, an automated study of a training framework feature using the framework itself, exemplifies the recursive applicability of the automated research pipeline.

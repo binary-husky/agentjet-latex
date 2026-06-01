@@ -1,7 +1,7 @@
 \section{Swarm Training Capabilities}
 \label{sec:swarm_training}
 
-AgentJet's swarm architecture enables two complementary workflows: \emph{vibe training}, which lowers the barrier to entry for agentic RL experiments, and direct benchmark training, which demonstrates the framework's effectiveness across diverse task domains. This section presents both.
+The swarm architecture of AgentJet enables two complementary workflows: \emph{vibe training}, which lowers the barrier to entry for agentic RL experiments, and direct benchmark training, which demonstrates the effectiveness of the framework across diverse task domains. This section presents both.
 
 \subsection{Vibe Training}
 \label{sec:vibe_rl}
@@ -10,7 +10,7 @@ A recurring barrier in agentic reinforcement learning research is the significan
 
 \subsubsection{Motivation}
 
-The simplicity of AgentJet's swarm client API is a key enabler of vibe training. As described in Section~\ref{sec:system_architecture}, a complete training client requires only three conceptual components: (1)~a dataset reader that produces tasks, (2)~an agent function that executes a workflow given a task and an API endpoint, and (3)~a reward function that evaluates the agent's output. Because these components are expressed as ordinary Python functions communicating with the swarm server over HTTP, they fall well within the code generation capabilities of modern LLM-based coding assistants.
+The simplicity of the AgentJet swarm client API is a key enabler of vibe training. As described in Section~\ref{sec:system_architecture}, a complete training client requires only three conceptual components: (1)~a dataset reader that produces tasks, (2)~an agent function that executes a workflow given a task and an API endpoint, and (3)~a reward function that evaluates the output of the agent. Because these components are expressed as ordinary Python functions communicating with the swarm server over HTTP, they fall well within the code generation capabilities of modern LLM-based coding assistants.
 
 This leads to a natural division of labor. The practitioner specifies \emph{what} to train (the task domain, agent behavior, reward criteria, model choice, and hardware budget), while the coding assistant generates \emph{how} to train (the concrete implementation of dataset preparation, agent orchestration, reward computation, and the swarm client training loop). The practitioner then reviews, edits, and iterates on the generated code, maintaining full control while eliminating initial boilerplate.
 
@@ -19,10 +19,10 @@ This leads to a natural division of labor. The practitioner specifies \emph{what
 The vibe training workflow proceeds in three stages:
 
 \paragraph{Stage 1: Specification.}
-The practitioner writes a natural language prompt describing the training task, typically including: (a)~the agent's objective and environment, (b)~the base model, (c)~the hardware configuration, and (d)~additional constraints such as agent framework, dataset generation requirements, or multi-agent adversarial training modes. The specification is provided to an AI coding assistant equipped with AgentJet-specific skills supplying knowledge of the swarm client API, training conventions, and code templates.
+The practitioner writes a natural language prompt describing the training task, typically including: (a)~the objective and environment of the agent, (b)~the base model, (c)~the hardware configuration, and (d)~additional constraints such as agent framework, dataset generation requirements, or multi-agent adversarial training modes. The specification is provided to an AI coding assistant equipped with AgentJet-specific skills supplying knowledge of the swarm client API, training conventions, and code templates.
 
 \paragraph{Stage 2: Code Generation and Debugging.}
-The coding assistant generates a complete training project: dataset generation, agent execution, reward computation, and the swarm client training loop. The practitioner launches the swarm server, runs the generated code, and inspects results using AgentJet's monitoring tools. If issues arise, the practitioner describes the problem to the assistant, which generates a fix. This iterative loop is enabled by hot-swap debugging: the client can be killed, modified, and restarted in seconds without interrupting the server or losing collected samples.
+The coding assistant generates a complete training project: dataset generation, agent execution, reward computation, and the swarm client training loop. The practitioner launches the swarm server, runs the generated code, and inspects results using the monitoring tools of AgentJet. If issues arise, the practitioner describes the problem to the assistant, which generates a fix. This iterative loop is enabled by hot-swap debugging: the client can be killed, modified, and restarted in seconds without interrupting the server or losing collected samples.
 
 \paragraph{Stage 3: Training and Iteration.}
 Once the code runs correctly, the practitioner monitors training curves and agent behavior. If dynamics are unsatisfactory (reward plateaus, mode collapse, undesired strategies), the practitioner adjusts reward functions, modifies agent prompts, tunes hyperparameters, or restructures the agent workflow, all through natural language instructions, and restarts the client to continue.

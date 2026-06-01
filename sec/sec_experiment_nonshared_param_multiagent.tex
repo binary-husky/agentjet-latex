@@ -8,10 +8,10 @@ AgentJet Swarm supports this paradigm by allocating dedicated swarm server nodes
 \subsubsection{Adversarial Werewolves RPG Reinforcement Learning}
 \label{sec:adv-werewolves}
 
-In previous Section~\ref{sec:shared-werewolves}, all trainable agents shared the same model,
+In Section~\ref{sec:shared-werewolves}, all trainable agents shared the same model,
 which limited the diversity of learned behaviors and strategies.
-With AgentJet Swarm, we can now study how to train different models to allow agents learn collaboration and competition in the same tasks.
-Note that we still focus on \textbf{cooperation}, where all trainable models stay in the same faction.
+With AgentJet Swarm, we can study how different models enable agents to learn collaboration and competition within the same task.
+Here, we still focus on \textbf{cooperation}, where all trainable models remain in the same faction.
 
 %       |     trainable model  |     model Trained Role    |     non-trainable (235B)       |     success rate (initial)      |    success rate (fianl)        |
 % ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -43,7 +43,7 @@ Note that we still focus on \textbf{cooperation}, where all trainable models sta
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{clllcc}
 \toprule
-\textbf{Exp} & \textbf{Trainable Model} & \textbf{Trained Role} & \textbf{Non-trainable (235B)} & \textbf{Initial SR} & \textbf{Final SR} \\
+\textbf{Exp} & \textbf{Trainable Model} & \textbf{Trained Role} & \textbf{Static Model (235B)} & \textbf{Initial SR} & \textbf{Final SR} \\
 \midrule
 \multirow{2}{*}{1} & M1 (14B-LoRA, 4 GPUs) & \roleInTable{ht}, \roleInTable{vl} & \multirow{2}{*}{opponents: \{\roleInTable{ww}\}} & \multirow{2}{*}{22.5} & \multirow{2}{*}{30.5} \\
                    & M2 (14B-LoRA, 4 GPUs) & \roleInTable{wt}, \roleInTable{sr} & & & \\
@@ -66,13 +66,13 @@ Note that we still focus on \textbf{cooperation}, where all trainable models sta
 Table~\ref{tab:werewolves_multiagent} presents results from four non-shared parameter training configurations.
 Several findings emerge:
 
-In general, werewolves are easier to train compared to the villager faction. Which is consistant with the result shown in Table~\ref{tab:werewolves_results} where the shared-parameter training of werewolves achieves higher final success rate (64.7\%).
+In general, werewolves are easier to train than the villager faction. This is consistent with Table~\ref{tab:werewolves_results}, where shared-parameter training of werewolves achieves a higher final success rate (64.7\%).
 
 
 An interesting finding emerges when comparing shared-parameter and non-shared-parameter training for werewolves.
 Table~\ref{tab:werewolves_results} Exp~2 uses a single 14B model for all werewolves, achieving 64.7\% final success rate,
 while Table~\ref{tab:werewolves_multiagent} Exp~3 uses three separate 14B-LoRA models, achieving 66.5\%.
-Despite nearly identical initial success rates (40.9\% vs 40.8\%),
+Despite nearly identical initial success rates (40.9\% vs. 40.8\%),
 training separate models for each werewolf player yields a 1.8\% improvement.
 This gain comes from behavioral diversity:
 when werewolves share parameters, they tend to exhibit similar speech patterns and voting behaviors,
@@ -90,9 +90,9 @@ as the hunter agent can develop strategies for its unique night-kill ability wit
 However, Exp~4 with random role assignment achieves the best result (37.0\%),
 outperforming both fixed-assignment configurations.
 This suggests that effective cooperation requires perspective-taking:
-by experiencing the constraints and decision-making processes of other collaborators' roles,
-each model develops a better understanding of its teammates' behaviors,
-enabling more effective coordination during cooperation process.
+by experiencing the constraints and decision-making processes of other collaborator roles,
+each model develops a better understanding of teammate behaviors,
+enabling more effective coordination during the cooperation process.
 
 
 

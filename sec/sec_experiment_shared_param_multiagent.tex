@@ -1,7 +1,7 @@
 \subsection{Shared-Parameter Multi-Agent Training}
 
 
-AgentJet provides a researcher-friendly architecture for shared-parameter Multi-Agent Reinforcement Learning (MARL).
+AgentJet provides a researcher-friendly architecture for shared-parameter multi-agent reinforcement learning (MARL).
 Under this paradigm, all trainable agents share a common model, with each agent making decisions independently based on its own observations. Notably, shared-parameter RL does not preclude the participation of static (non-trainable) LLM agents within the environment; such agents can serve as opponents, collaborators, reward judges, or subagents.
 More specifically, this experiment employs a \textbf{1-server-1-client} swarm RL network, in which a single server hosts both the shared-parameter LLM and its optimizer.
 
@@ -13,23 +13,23 @@ More specifically, this experiment employs a \textbf{1-server-1-client} swarm RL
 
 The Werewolves game is a social deduction role-playing game that serves as a challenging testbed for multi-agent reinforcement learning.
 It presents a Partially Observable Markov Decision Process (POMDP) where agents must make decisions based on incomplete information
-while engaging in complex social interactions including deception, coalition formation, and strategic voting.
+while engaging in complex social interactions, including deception, coalition formation, and strategic voting.
 
 We configure a 9-player game $(n_{\text{ww}}, n_{\text{vl}}, n_{\text{sr}}, n_{\text{wt}}, n_{\text{ht}}) = (3, 3, 1, 1, 1)$,
 denoting the number of werewolves, villagers, seers, witches, and hunters respectively.
 Werewolves secretly kill players at night while hiding their identity;
-villagers have no special abilities; seer can check one player's identity each night;
-witch has one healing and one poison potion; and hunter can shoot a player upon death.
+villagers have no special abilities; the seer can check the identity of one player each night;
+the witch has one healing potion and one poison potion; and the hunter can shoot a player upon death.
 The trainable agents use shared-parameter \textbf{Qwen2 model (7B or 14B)},
 while opponents are controlled by a static \textbf{Qwen3-235B-A22B} model as a strong adversary.
 This creates an asymmetric training scenario where lighter models learn to compete against significantly larger opponents.
 
 Since all trainable agents share the same model, this experiment only needs to allocate one swarm server node,
 and since no unstable external environment is involved, only one swarm client is required.
-In swarm client, a sparse, turn-level reward is employed based on game outcome:
+In the swarm client, a sparse, turn-level reward is employed based on the game outcome:
 $r=1$ if the trainable faction wins, $r=0$ otherwise.
 An exception penalty of $r=-0.1$ is applied when game execution fails due to illegal or unexpected agent actions.
-All agents' seat numbers are randomly assigned at the start of each episode to prevent overfitting to specific roles or positions.
+The seat numbers of all agents are randomly assigned at the start of each episode to prevent overfitting to specific roles or positions.
 
 % draw a table here to display training results
 
@@ -57,7 +57,7 @@ All agents' seat numbers are randomly assigned at the start of each episode to p
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{clclcc}
 \toprule
-\textbf{Exp} & \textbf{Trainable} & \textbf{Size} & \textbf{Non-Trainable (Qwen3-235B-A22B)} & \textbf{Initial SR} & \textbf{Final SR} \\
+\textbf{Exp} & \textbf{Trainable} & \textbf{Size} & \textbf{Static Model (Qwen3-235B-A22B)} & \textbf{Initial SR} & \textbf{Final SR} \\
 \midrule
 1 & \roleInTable{ww} & 7B & opponents: \{\roleInTable{vl}, \roleInTable{sr}, \roleInTable{wt}, \roleInTable{ht}\} & 23.0 & 47.2 \\
 2 & \roleInTable{ww} & 14B & opponents: \{\roleInTable{vl}, \roleInTable{sr}, \roleInTable{wt}, \roleInTable{ht}\} & 40.9 & 64.7 \\
@@ -80,20 +80,20 @@ Within the villager faction, training a single specialized role produces the hig
 while the witch (Exp~4) and hunter (Exp~5) show only marginal improvement,
 suggesting their narrower action spaces and one-shot abilities offer fewer learnable decision points.
 Jointly training the three special roles (Exp~6, 22.9\%~$\to$~35.9\%) and the full non-werewolf team (Exp~7, 23.9\%~$\to$~41.6\%) recovers most of the gains
-and confirms that AgentJet's shared-parameter training scales to heterogeneous role sets without per-role reward shaping.
+and confirms that shared-parameter training in AgentJet scales to heterogeneous role sets without per-role reward shaping.
 Beyond these quantitative gains, the trained agents also exhibit qualitative behavioral improvements, which we examine through concrete trajectories below.
 
 \paragraph{Case Study.}
 A significant role-playing improvement is observed over the course of training, visible in concrete game trajectories:
 \begin{itemize}
-    \item \textbf{Role-playing consistency}: When voted out, the original model tends to reveal its identity as a \roleMain{ww}, whereas after fine-tuning the agent maintains its cover, continuing to deceive its opponents and protect its teammates. Figure~\ref{fig:werewolf_case_deception} contrasts the two behaviors at the token level, rendered by AgentJet's logger.
-    \item \textbf{Social deception strategies}: The agent develops multiple tactics for winning, including misdirection (``Let's keep an eye on the seer and the witch. They could be werewolves trying to hide.''), appeals to reason (``We need to be wary of fake seers and watch for inconsistencies in stories; Player-Y as hunter should act carefully.''), and taking advantage of the suspicion between non-werewolf players to eliminate opponents.
+    \item \textbf{Role-playing consistency}: When voted out, the original model tends to reveal its identity as a \roleMain{ww}, whereas after fine-tuning the agent maintains its cover, continuing to deceive its opponents and protect its teammates. Figure~\ref{fig:werewolf_case_deception} contrasts the two behaviors at the token level, as rendered by the AgentJet logger.
+    \item \textbf{Social deception strategies}: The agent develops multiple tactics for winning, including misdirection (``Let us keep an eye on the seer and the witch. They could be werewolves trying to hide.''), appeals to reason (``We need to be wary of fake seers and watch for inconsistencies in stories; Player-Y as hunter should act carefully.''), and taking advantage of the suspicion between non-werewolf players to eliminate opponents.
     \item \textbf{Implicit coordination}: Werewolf agents learn to coordinate voting without explicit communication, leveraging shared-parameter training to develop emergent team strategies.
 \end{itemize}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.7\linewidth]{fig/werewolf_case_deception.png}
-\caption{Token-level visualization (rendered by AgentJet's Beast-Logger) of werewolf behavior before and after fine-tuning. Left: once voted out, the base model openly confesses. Right: the fine-tuned agent instead emits a deceptive \texttt{generate\_response}.}
+\caption{Token-level visualization rendered by the AgentJet Beast-Logger of werewolf behavior before and after fine-tuning. Left: once voted out, the base model openly confesses. Right: the fine-tuned agent instead emits a deceptive \texttt{generate\_response}.}
 \label{fig:werewolf_case_deception}
 \end{figure}

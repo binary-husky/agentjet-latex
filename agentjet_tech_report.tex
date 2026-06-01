@@ -80,16 +80,16 @@
 \maketitle
 
 \begin{abstract}
-% AgentJet is fully open-source and agent-framework-agnostic, supporting both blackbox and open-source agents built with LangChain, the OpenAI SDK, etc.
-We present \textbf{AgentJet}, a distributed swarm training framework for Large Language Model (LLM) agent reinforcement learning.
-Unlike centralized frameworks that tightly couple agent rollout with model optimization, AgentJet adopts a decoupled multi-node architecture in which swarm server nodes host trainable models and run optimization on GPU clusters, while swarm client nodes execute arbitrary agents on arbitrary devices.
-This enables capabilities centralized frameworks struggle to provide:
-(1)~non-shared-parameter multi-model RL ability, training heterogeneous multi-agent teams with multiple LLM brains;
-(2)~multi-task training ability with isolated agent runtimes;
-(3)~fault-tolerant ability, preventing external environment failures from crashing training process;
-and (4)~live code iteration ability, allowing agents to be dynamically edited by replacing swarm client nodes during training.
-To efficiently perform RL in multi-model, multi-turn, or multi-agent scenarios, AgentJet introduces a context tracking module with timeline merging capability to consolidate redundant context and achieve a 1.5--10$\times$ training speedup.
-Finally, AgentJet introduces an automated research system that takes a research topic as input and autonomously conducts long-horizon, multi-day reinforcement learning (RL) research on large-scale clusters. By fully leveraging the swarm architecture, the system emulates the exploratory behavior of RL researchers without any human intervention.
+% AgentJet is fully open-source and agent-framework-agnostic, supporting both black-box and open-source agents built with LangChain, the OpenAI SDK, etc.
+We present \textbf{AgentJet}, a distributed swarm training framework for large language model (LLM) agent reinforcement learning.
+Unlike centralized frameworks that tightly couple agent rollouts with model optimization, AgentJet adopts a decoupled multi-node architecture in which swarm server nodes host trainable models and run optimization on GPU clusters, whereas swarm client nodes execute arbitrary agents on arbitrary devices.
+This design provides capabilities that are difficult to support in centralized frameworks:
+(1)~multi-model RL without shared parameters, enabling heterogeneous multi-agent teams with multiple LLM policies;
+(2)~multi-task training with isolated agent runtimes;
+(3)~fault-tolerant execution that prevents external environment failures from interrupting the training process;
+and (4)~live code iteration, which allows agents to be edited during training by replacing swarm client nodes.
+To support efficient RL in multi-model, multi-turn, and multi-agent settings, AgentJet introduces a context tracking module with timeline merging, which consolidates redundant context and achieves a 1.5--10$\times$ training speedup.
+Finally, AgentJet introduces an automated research system that takes a research topic as input and autonomously conducts long-horizon, multi-day RL studies on large-scale clusters. By leveraging the swarm architecture, this system reproduces key exploratory workflows of RL researchers without human intervention during execution.
 
 
 \end{abstract}
