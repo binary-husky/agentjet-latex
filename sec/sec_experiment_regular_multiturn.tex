@@ -1,6 +1,6 @@
-\subsection{Regular Multi-Turn Training}
+\subsection{Regular Multi-Turn training}
 
-For single-agent multi-turn RL tasks, the results demonstrate that AgentJet provides higher training efficiency, stability, and flexibility.
+For less sophisticated RL tasks, AgentJet demonstrate higher training efficiency, stability, and flexibility.
 
 \begin{figure}[t]
 \centering
@@ -35,7 +35,7 @@ reward curves overlap closely, confirming that algorithmic refactors and infrast
 \centering
 \includegraphics[width=0.98\linewidth]{fig/fig_benchmark_stability_facets.pdf}
 \caption{Per-step rolling-average reward across benchmark tasks (rows) and
-AgentJet git commits (columns, sorted by commit date). Automated research agents run these baselines regularly, reflecting the stability of the AgentJet framework during rapid iteration.}
+AgentJet git commits (columns, sorted by commit date). These baselines are performed regularly by auto research agents, reflecting the stability of the AgentJet's framework during the rapid iteration.}
 \label{fig:benchmark_stability}
 \end{figure}
 
@@ -65,20 +65,20 @@ and obtain essentially the same RL training dynamics.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.98\linewidth]{framework_ablation/fig_framework_ablation.png}
-\caption{Framework-agnostic training: four agent-loop implementations
-(OpenAI SDK, LangChain, AgentScope, Raw HTTP) trained under an otherwise identical
+\includegraphics[width=0.98\linewidth]{fig/fig_framework_ablation.pdf}
+\caption{Framework-agnostic training of four agent-loop implementations
+(OpenAI SDK, LangChain, AgentScope, Raw HTTP) under an otherwise identical
 Qwen3-8B GRPO recipe on DAPO-Math-17k for 100 steps.
-Top-left: held-out evaluation reward (mean of AIME-2025, AIME-2026, DAPO-Math-Tiny-Val)
-at ten checkpoints; the shaded band is the cross-arm spread.
-Top-right: final-checkpoint mean evaluation reward at step~90; spread across the
-four frameworks is $0.025$.
-Bottom-left: per-step training reward (\texttt{critic/rewards/mean}); the four
-curves rise together from $\sim$0.5 to $\sim$0.65--0.70.
-Bottom-right: cross-arm spread of the evaluation reward at each checkpoint;
-the maximum cross-arm gap stays below $0.04$ throughout training, confirming
-that the choice of agent-loop framework is transparent to AgentJet's training.}
+Left: per-step training reward (\texttt{critic/rewards/mean}); thin lines
+and markers are raw values, thick lines are a 5-step rolling average.
+Right: held-out evaluation reward averaged across AIME-2025, AIME-2026, and
+DAPO-Math-Tiny-Val, sampled at ten checkpoints; the final-step
+cross-arm spread is $0.025$, and the maximum cross-arm gap at any aligned
+checkpoint stays below $0.04$, confirming that the choice of agent-loop
+framework is transparent to AgentJet's training.}
 \label{fig:framework_ablation}
 \end{figure}
 
 \end{itemize}
+
+
