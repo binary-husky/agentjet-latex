@@ -51,6 +51,12 @@
 
 \hyphenation{AgentJet}
 
+% Allow line breaks after underscores in long \texttt{} config identifiers
+% (e.g. max_response_length_in_one_turn), and let TeX stretch a line as a last
+% resort instead of producing an overfull box.
+\renewcommand{\_}{\textunderscore\allowbreak}
+\setlength{\emergencystretch}{3em}
+
 \title{AgentJet: A Flexible Swarm Training Framework for Agentic Reinforcement Learning}
 
 \author{
