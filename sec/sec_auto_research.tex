@@ -60,7 +60,7 @@ thereby resetting the full training process, which takes minutes.
 
 The AgentJet vibe training module does not start from scratch.
 Instead, AgentJet uses a set of swarm utilization skills to guide and control coding agents from the broader community,
-such as OpenCode~\cite{opencode2025} and ClaudeCode.
+such as OpenCode~\cite{opencode2025} and ClaudeCode~\citep{claudecode}.
 The entire vibe training procedure can be completed on a CPU-only laptop with network connection to a remote swarm server.
 
 
@@ -341,7 +341,7 @@ intervention. The resulting protocol sweeps
 informative subset at \texttt{mr}$\in\{8000, 12000\}$. All runs train for $60$
 steps with GRPO ($\text{kl\_loss\_coef}=2{\times}10^{-3}$, \texttt{low\_var\_kl},
 $\text{clip\_ratio}=0.2$, \texttt{ppo\_epochs}$=1$, mini-batch num $=1$), one
-swarm server with 8-GPU FSDP per experiment, and validate on $30$ AIME-2024
+swarm server with 8-GPU FSDP~\citep{zhao2023fsdp} per experiment, and validate on $30$ AIME-2024
 problems with \texttt{val\_pass\_n}$=4$ rollouts.
 
 \textbf{Findings.}

@@ -45,7 +45,7 @@ rather than inside the agent loop: any client library that issues OpenAI-style
 \texttt{chat.completions} requests against the endpoint is captured by the
 per-episode timeline cache, and the same dense-LLM update follows.
 We verify this empirically with a four-arm framework ablation in which the same
-multi-turn math-reasoning GRPO recipe (Qwen3-8B base, DAPO-Math-17k training data
+multi-turn math-reasoning GRPO recipe (Qwen3-8B base, DAPO-Math-17k~\citep{yu2025dapo} training data
 with a Python tool, validation on AIME-2025, AIME-2026, and DAPO-Math-Tiny-Val,
 100 training steps, $\text{batch}=32$, $\text{grpo\_repeat}=8$, $\text{val\_pass\_n}=4$,
 default learning rate) is driven by four different agent-loop implementations:

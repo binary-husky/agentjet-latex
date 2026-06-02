@@ -108,7 +108,7 @@ and use reinforcement learning to cultivate precise instruction-following behavi
 thereby improving accuracy in specialized academic translation without sacrificing throughput.
 
 The pipeline consists of three agents collaborating to translate English academic abstracts into Chinese.
-Agent~1 (Qwen2.5-7B-Instruct) produces an initial rough translation,
+Agent~1 (Qwen2.5-7B-Instruct~\citep{qwen2.5}) produces an initial rough translation,
 focusing on fluency and adherence to Chinese academic writing conventions:
 replacing first-person pronouns (e.g., ``we'') with impersonal constructions (e.g., ``this study''),
 intelligently handling abbreviations (using Chinese for short terms, retaining English for long ones with full expansion on first mention),
@@ -120,7 +120,7 @@ This hierarchical design leverages model specialization:
 the larger 14B model handles the cognitively demanding terminology verification,
 while the efficient 7B model handles the bulk translation work.
 
-The reward model is constructed using OpenJudge with a rigorous evaluation protocol.
+The reward model is constructed using OpenJudge, an LLM-as-a-judge~\citep{zheng2023llmjudge} grader, with a rigorous evaluation protocol.
 Rather than assessing general translation quality,
 the grader focuses on specific error categories demonstrated through few-shot examples:
 first-person pronoun misuse, abbreviation translation errors, word order problems violating Chinese academic style,
