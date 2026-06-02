@@ -215,16 +215,16 @@ To handle real-world tokenization drift (text encoded then re-encoded produces d
     \item \textbf{text} (default): exact text match at every aligned position; tolerates tokenizer drift and yields more aggressive merging.
 \end{enumerate}
 
-\begin{figure}[H]
-\centering
-\includegraphics[width=\linewidth]{fig_group_2/token_and_text_level_timeline_merge-crop.pdf}
-\caption{Text-level vs.\ token-level timeline matching on Qwen3. The earlier assistant message has its thinking block stripped once a later turn is appended, so the two timelines agree on text but diverge in token ids: text-level merges them, token-level keeps them separate.}
-\label{fig:text_vs_token_merge}
-\end{figure}
-
 
 For the majority of timeline pairs, the two strategies produce identical results, but they diverge precisely at the boundary where researchers must trade training efficiency against train-inference (TI) consistency.
 Figure~\ref{fig:text_vs_token_merge} illustrates one such case: under the Qwen3 chat template, once a follow-up assistant turn is appended, the tokenizer strips the thinking block from earlier assistant messages, causing token array differences even if the text is the same.
 Under \emph{text-level} matching, timelines merge as one, maximizing the training speed at the cost of TI consistency.
 Under \emph{token-level} matching, timelines remain separated.
 Token-level matching is preferred when the workload is sensitive to such tokenizer-induced drift and exact alignment with the inference-time token stream is required.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig_group_2/token_and_text_level_timeline_merge-crop.pdf}
+\caption{Text-level vs.\ token-level timeline matching on Qwen3. The earlier assistant message has its thinking block stripped once a later turn is appended, so the two timelines agree on text but diverge in token ids: text-level merges them, token-level keeps them separate.}
+\label{fig:text_vs_token_merge}
+\end{figure}

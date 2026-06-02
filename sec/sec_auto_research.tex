@@ -323,7 +323,48 @@ Final recommendation & \emph{Cheapest stable: \texttt{bs}$=4$, \texttt{mr}$=1200
 \end{tabular}
 \end{table}
 
-\input{aime_exp2/sec_aime_exp2}
+\subsection{Minimum Stable Batch Size for AIME Swarm RL}
+\label{sec:aime_minbs}
+
+This subsection reports a study \emph{conducted end-to-end by the AgentJet
+Alpha Auto Research (A3R) module} on the swarm-mode GRPO recipe used for AIME
+mathematical reasoning. The driving question, \emph{how small can the training
+batch get before swarm-mode GRPO on AIME stops being stable, and does extending
+the per-turn response budget move that frontier?}, was handed to A3R verbatim,
+together with the constraints reproduced in Box~\ref{box:aime_minbs_objective}
+of Appendix~\ref{app:aime_minbs_objective}; A3R then planned the sweep,
+generated the swarm clients, launched the runs, monitored convergence, and
+produced the case-study trace in Table~\ref{tab:case_aime_minbs} without human
+intervention. The resulting protocol sweeps
+\texttt{train\_batch\_size}$\in\{1,2,3,4,8,16,32,64\}$ on Qwen3-8B at
+\texttt{max\_response\_length\_in\_one\_turn}$=10000$, then probes the most
+informative subset at \texttt{mr}$\in\{8000, 12000\}$. All runs train for $60$
+steps with GRPO ($\text{kl\_loss\_coef}=2{\times}10^{-3}$, \texttt{low\_var\_kl},
+$\text{clip\_ratio}=0.2$, \texttt{ppo\_epochs}$=1$, mini-batch num $=1$), one
+swarm server with 8-GPU FSDP per experiment, and validate on $30$ AIME-2024
+problems with \texttt{val\_pass\_n}$=4$ rollouts.
+
+\textbf{Findings.}
+Three conclusions follow from the chronological trace in
+Table~\ref{tab:case_aime_minbs}.
+\textbf{(i)~The minimum stable high-performing batch size at \texttt{mr}$=10000$
+is \texttt{bs}$=16$.} Below this point pass@1 and mean reward both degrade
+monotonically (\texttt{bs}$=1$ falls below its zero-shot baseline and exhibits
+$4.47$\% step-to-step std), and very small batches fail to integrate enough
+GRPO group statistics to produce a stable advantage signal.
+\textbf{(ii)~Increasing batch beyond \texttt{16} does not move the
+\texttt{mr}$=10000$ frontier:} \texttt{bs}$=32$ and the clean \texttt{bs}$=64$
+rerun both finish at $50.00$\% pass@1 / $0.5000$ mean reward, slightly trailing
+\texttt{bs}$=16$. Extra GPUs are therefore better spent on the response budget
+than on a wider batch, a recommendation A3R surfaces directly in its final report.
+\textbf{(iii)~Response length dominates batch size for this workload.}
+Shrinking \texttt{mr} to $8000$ collapses both \texttt{bs}$=8$ and \texttt{bs}$=16$
+($-13$ to $-18$ pts pass@1), while extending \texttt{mr} to $12000$ lifts the
+entire family: \texttt{bs16\_mr12000} is the strongest configuration at
+$60.00$\% pass@1, $73.33$\% pass@2, and $0.6000$ mean reward, and the efficient
+lower bound shifts up to \texttt{bs}$=4$ (which ties \texttt{bs}$=8$ on pass@1
+and mean reward at \texttt{mr}$=12000$). \texttt{mr}$=8000$ is non-competitive
+in this setup.
 
 
 
