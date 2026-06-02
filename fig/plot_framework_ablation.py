@@ -66,7 +66,7 @@ for arm in ARMS:
     d = train[train["framework"] == arm].sort_values("step")
     print(f"  {LABEL[arm]:11s} {d['mean_reward'].tail(TAIL).mean():.3f}")
 
-print(f"\nfinal-checkpoint eval reward (step {EVAL_MAX}, mean over 3 sets)")
+print(f"\nfinal-checkpoint eval reward (step {EVAL_MAX}, average of AIME-2025, AIME-2026 and DAPO-Math-Tiny-Val)")
 finals = {}
 for arm in ARMS:
     d = eval_mean[(eval_mean["framework"] == arm) & (eval_mean["step"] == EVAL_MAX)]
@@ -141,7 +141,7 @@ for arm in ARMS:
     c = COLOR[arm]
     ax.plot(d["step"], d["mean_reward"], color=c, linewidth=1.8, marker="o",
             markersize=4.5, markeredgewidth=0, alpha=0.95, zorder=3)
-ax.set_title("Held-out eval reward (mean of 3 sets)")
+ax.set_title("Held-out eval reward\n(average of AIME-2025, AIME-2026 and DAPO-Math-Tiny-Val)")
 ax.set_xlabel("Training step")
 ax.set_ylabel("Eval mean reward")
 ax.set_ylim(*pad_ylim(eval_mean["mean_reward"], q=0.05, lo_floor=0.0, hi_cap=1.0))
