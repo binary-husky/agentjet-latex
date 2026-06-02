@@ -1,0 +1,170 @@
+\subsection{Non-Shared Parameter Multi-Agent Training}
+
+While shared-parameter training enables efficient learning for homogeneous agent teams, many real-world scenarios require heterogeneous agents with distinct objectives, capabilities, or adversarial relationships.
+Non-shared-parameter multi-agent training allows each agent (or each agent group) to maintain independent model weights, thereby facilitating the study of emergent behaviors in competitive, cooperative, or mixed-cooperative-competitive environments.
+AgentJet Swarm supports this paradigm by allocating dedicated swarm server nodes to each trainable model. In these experiments, we adopt a \textbf{many-server-1-client} swarm network configuration.
+
+
+\subsubsection{Adversarial Werewolves RPG Reinforcement Learning}
+\label{sec:adv-werewolves}
+
+In Section~\ref{sec:shared-werewolves}, all trainable agents shared the same model,
+which limited the diversity of learned behaviors and strategies.
+With AgentJet Swarm, we can study how different models enable agents to learn collaboration and competition within the same task.
+Here, we still focus on \textbf{cooperation}, where all trainable models remain in the same faction.
+
+%       |     trainable model  |     model Trained Role    |     non-trainable (235B)       |     success rate (initial)      |    success rate (fianl)        |
+% ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+%       |      M1 (14B-Lora)   |      \text{ht}, \text{vl}    |                                |                                 |                                |
+% exp 1 | ----------------------- -----------------------     |     opponents: { \text{ww} }   |           0.2245                |              0.3045            |
+%       |      M2 (14B-Lora)   |      \text{wt}, \text{sr}    |                                |                                 |                                |
+% ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+%       |      M1 (14B-Lora)   |      \text{vl}          3 gpus     |                                        |                                 |                                |
+% exp 2 | ----------------------- --------------                    |                                        |                                 |                                |
+%       |      M2 (14B-Lora)   |      \text{sr, wt}      3 gpus     |                                        |       0.2195                    |            0.3419             |
+%       | ----------------------- --------------                    |     opponents: { \text{ww} }           |                                 |                                |
+%       |      M3 (14B-Lora)   |      \text{ht}          2 gpus     |                                        |                                 |                                |
+% ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+%       |      M1 (14B-Lora)   |      \text{ww1}       3 gpus       |                                        |                                 |                                |
+% exp 3 | ----------------------- --------------                    |  opponents: { \text{vl}, \text{sr},    |                                 |                                |
+%       |      M2 (14B-Lora)   |      \text{ww2}       3 gpus       |                                        |        0.4083                   |                0.6653          |
+%       | ----------------------- --------------                    |     \text{wt}, \text{ht} }             |                                 |                                |
+%       |      M3 (14B-Lora)   |      \text{ww3}       2 gpus       |                                        |                                 |                                |
+% -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+%       |      M1 (14B-Lora)   |      50% random non-ww characters     |                                |                                 |                                |
+% exp 4 | ----------------------- -----------------------              |     opponents: { \text{ww} }   |            0.2395               |               0.3697           |
+%       |      M2 (14B-Lora)   |   pick the rest 50% non-ww characters |                                |                                 |                                |
+% -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+\begin{table}[t]
+\centering
+\caption{Non-shared parameter multi-agent training experiments. Multiple 14B models with LoRA are trained simultaneously, each controlling different roles. Abbreviations: \roleMain{ww}=werewolf, \roleMain{vl}=villager, \roleMain{sr}=seer, \roleMain{wt}=witch, \roleMain{ht}=hunter, SR=success rate.}
+\label{tab:werewolves_multiagent}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{clllcc}
+\toprule
+\textbf{Exp} & \textbf{Trainable Model} & \textbf{Trained Role} & \textbf{Static Model (235B)} & \textbf{Initial SR} & \textbf{Final SR} \\
+\midrule
+\multirow{2}{*}{1} & M1 (14B-LoRA, 4 GPUs) & \roleInTable{ht}, \roleInTable{vl} & \multirow{2}{*}{opponents: \{\roleInTable{ww}\}} & \multirow{2}{*}{22.5} & \multirow{2}{*}{30.5} \\
+                   & M2 (14B-LoRA, 4 GPUs) & \roleInTable{wt}, \roleInTable{sr} & & & \\
+\midrule
+\multirow{3}{*}{2} & M1 (14B-LoRA, 3 GPUs) & \roleInTable{vl} & \multirow{3}{*}{opponents: \{\roleInTable{ww}\}} & \multirow{3}{*}{22.0} & \multirow{3}{*}{34.2} \\
+                   & M2 (14B-LoRA, 3 GPUs) & \roleInTable{sr}, \roleInTable{wt} & & & \\
+                   & M3 (14B-LoRA, 2 GPUs) & \roleInTable{ht} & & & \\
+\midrule
+\multirow{3}{*}{3} & M1 (14B-LoRA, 3 GPUs) & \roleInTable{ww}$_1$ & \multirow{3}{*}{opponents: \{\roleInTable{vl}, \roleInTable{sr}, \roleInTable{wt}, \roleInTable{ht}\}} & \multirow{3}{*}{40.8} & \multirow{3}{*}{66.5} \\
+                   & M2 (14B-LoRA, 3 GPUs) & \roleInTable{ww}$_2$ & & & \\
+                   & M3 (14B-LoRA, 2 GPUs) & \roleInTable{ww}$_3$ & & & \\
+\midrule
+\multirow{2}{*}{4} & M1 (14B-LoRA, 4 GPUs) & 50\% random non-\roleInTable{ww} & \multirow{2}{*}{opponents: \{\roleInTable{ww}\}} & \multirow{2}{*}{24.0} & \multirow{2}{*}{37.0} \\
+                   & M2 (14B-LoRA, 4 GPUs) & remaining 50\% non-\roleInTable{ww} & & & \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Table~\ref{tab:werewolves_multiagent} presents results from four non-shared parameter training configurations.
+Several findings emerge:
+
+In general, werewolves are easier to train than the villager faction. This is consistent with Table~\ref{tab:werewolves_results}, where shared-parameter training of werewolves achieves a higher final success rate (64.7\%).
+
+
+An interesting finding emerges when comparing shared-parameter and non-shared-parameter training for werewolves.
+Table~\ref{tab:werewolves_results} Exp~2 uses a single 14B model for all werewolves, achieving 64.7\% final success rate,
+while Table~\ref{tab:werewolves_multiagent} Exp~3 uses three separate 14B-LoRA models, achieving 66.5\%.
+Despite nearly identical initial success rates (40.9\% vs. 40.8\%),
+training separate models for each werewolf player yields a 1.8\% improvement.
+This gain comes from behavioral diversity:
+when werewolves share parameters, they tend to exhibit similar speech patterns and voting behaviors,
+which experienced villagers can exploit to identify the werewolf team.
+With independent parameters, each werewolf develops a distinct persona,
+breaking this correlation and making coordinated identification significantly harder.
+This result highlights the unique advantage of non-shared parameter training in social deduction games,
+where behavioral diversity is crucial for deception.
+
+
+For the villager faction, we observe nuanced trade-offs between specialization and generalization.
+Comparing Exp~1 (2 models) and Exp~2 (3 models),
+finer-grained role specialization yields better performance (34.2\% vs 30.5\%),
+as the hunter agent can develop strategies for its unique night-kill ability without compromising other roles.
+However, Exp~4 with random role assignment achieves the best result (37.0\%),
+outperforming both fixed-assignment configurations.
+This suggests that effective cooperation requires perspective-taking:
+by experiencing the constraints and decision-making processes of other collaborator roles,
+each model develops a better understanding of teammate behaviors,
+enabling more effective coordination during the cooperation process.
+
+
+
+
+\subsubsection{Hierarchical Multi-agent Academic Translation}
+\label{sec:academic-translation}
+
+Academic translation at scale demands high throughput, low latency, and precise adherence to domain-specific conventions.
+These requirements favor smaller models that can process massive corpora efficiently,
+yet small models typically struggle with instruction following in long contexts.
+A natural solution is to design a multi-agent workflow on smaller models (e.g., 7B parameters)
+and use reinforcement learning to cultivate precise instruction-following behavior,
+thereby improving accuracy in specialized academic translation without sacrificing throughput.
+
+The pipeline consists of three agents collaborating to translate English academic abstracts into Chinese.
+Agent~1 (Qwen2.5-7B-Instruct~\citep{qwen2.5}) produces an initial rough translation,
+focusing on fluency and adherence to Chinese academic writing conventions:
+replacing first-person pronouns (e.g., ``we'') with impersonal constructions (e.g., ``this study''),
+intelligently handling abbreviations (using Chinese for short terms, retaining English for long ones with full expansion on first mention),
+and adjusting word order to match Chinese rhetorical emphasis.
+Agent~2 (Qwen2.5-14B-Instruct) reviews the rough translation and detects errors in discipline-specific proper nouns,
+outputting a structured JSON list of corrections with original term, erroneous translation, error reason, and suggested fix.
+Agent~3 (the same 7B model) applies these corrections to produce the final polished translation.
+This hierarchical design leverages model specialization:
+the larger 14B model handles the cognitively demanding terminology verification,
+while the efficient 7B model handles the bulk translation work.
+
+The reward model is constructed using OpenJudge, an LLM-as-a-judge~\citep{zheng2023llmjudge} grader, with a rigorous evaluation protocol.
+Rather than assessing general translation quality,
+the grader focuses on specific error categories demonstrated through few-shot examples:
+first-person pronoun misuse, abbreviation translation errors, word order problems violating Chinese academic style,
+subject-verb inconsistencies from improper restructuring, inappropriate colloquial word choices,
+redundant punctuation disrupting reading flow, and unclear or missing subjects.
+Translations are scored on a 0--2 scale:
+0 for severe errors impairing readability, 1 for noticeable errors reducing reading efficiency, and 2 for error-free output.
+
+Table~\ref{tab:translation_examples} presents representative examples comparing the fine-tuned 7B model against baselines.
+The base 7B model exhibits characteristic failures:
+mixed Chinese-English output, loss of semantic details, and retention of inappropriate first-person pronouns.
+After fine-tuning, the model correctly expands abbreviations on first mention,
+replaces ``we'' with appropriate impersonal subjects,
+and accurately translates domain-specific terms.
+
+\begin{table*}[htbp]
+\centering
+\caption{Translation comparison between base and fine-tuned Qwen2.5-7B-Instruct.
+The fine-tuned model correctly handles abbreviation expansion, first-person pronoun replacement, and proper noun translation.}
+\label{tab:translation_examples}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{p{5cm}p{6.5cm}p{6.5cm}}
+\toprule
+\textbf{Source (English)} & \textbf{Base 7B} & \textbf{Fine-tuned 7B} \\
+\midrule
+...feasible densities are Gaussian and the projective integral updates yield quasi-Newton variational Bayes (QNVB). &
+...可行的分布为高斯分布，项目积分更新则会产生准牛顿变分贝叶斯（QNVB）。\newline
+{\scriptsize \color{red} Missing English expansion} &
+...可行的分布为高斯分布，项目积分更新则会产生准牛顿变分贝叶斯（Quasi-Newton Variational Bayes, QNVB）。\newline
+{\scriptsize \color{green!50!black} Correct expansion on first mention} \\
+\midrule
+Our new observations further confirm the scenario of an outflow arising from IRAS 16293-2422 interacting with the prestellar core 16293E. &
+我们的新观测结果进一步证实了IRAS 16293-2422与其周围预星核16293E之间的出flow情景。\newline
+{\scriptsize \color{red} Mixed Chinese-English; wrong term ``预星核''} &
+新观测结果进一步证实了IRAS 16293-2422与前置星核16293E相互作用而导致喷流的情景。\newline
+{\scriptsize \color{green!50!black} Correct term; no first-person} \\
+\midrule
+...we introduce a novel and effective module, named Domain Transferable-guided Attention Block (DTAB). &
+...我们引入了一个新颖且有效的模块，称为域可迁移引导注意力块（DTAB）\newline
+{\scriptsize \color{red} First-person ``我们''; missing expansion} &
+...本文引入了名为``域可迁移引导注意力块''（Domain Transferable-guided Attention Block，DTAB）的新颖且有效的模块。\newline
+{\scriptsize \color{green!50!black} Impersonal ``本文''; full expansion} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

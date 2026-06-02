@@ -1,0 +1,83 @@
+\subsection{Regular Multi-Turn training}
+
+For less sophisticated RL tasks, AgentJet demonstrate higher training efficiency, stability, and flexibility.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\linewidth]{fig/fig_timeline_merging.pdf}
+\caption{Effect of timeline merging on a multi-turn AppWorld swarm RL task
+(first 25 training steps; two runs identical except for the merging switch).
+Left: real reward; center: LLM calls per step; right: actor-update
+wall-clock time. The reward and call-count curves track each other closely
+while the actor-update time is reduced by 6.25$\times$ on average, so the
+large speedup comes at no cost to training quality.}
+\label{fig:timeline_merging}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{Fully automated and configurable timeline merging.}
+AgentJet automatically consolidates the redundant context that accumulates
+across multi-turn agent rollouts (Section~\ref{sec:timeline_merging}),
+requiring no change to the task, model, or learning algorithm.
+Figure~\ref{fig:timeline_merging} compares two otherwise identical AppWorld swarm RL experiments over the first 25 training steps, one with timeline merging disabled and one with it enabled.
+AppWorld~\citep{trivedi2024appworld} is an interactive coding benchmark in which an agent completes everyday digital tasks (e.g., managing email and music) by issuing multi-turn API calls against a high-fidelity simulated world of nine apps and roughly 450 APIs.
+The real-reward curves overlap closely and the per-step LLM-call counts stay comparable ($11.4 \pm 0.7$ versus $12.6 \pm 1.0$), confirming that merging preserves training quality and agent behavior;
+meanwhile, the average per-step actor-update wall time falls from $2160 \pm 171$\,s to $346 \pm 13$\,s, a 6.25$\times$ speedup.
+
+\item \textbf{Performance stability and consistency across versions.}
+As shown in Figure~\ref{fig:benchmark_stability}, the continuous-benchmarking
+experiment\footnote{\url{https://benchmark.agentjet.top}} re-runs a fixed suite of multi-turn RL tasks regularly for important versions.
+Each row in Figure~\ref{fig:benchmark_stability} is one benchmark task and
+each column is one git commit (ordered by commit date); the per-step training
+reward curves overlap closely, confirming that algorithmic refactors and infrastructure optimizations do not regress training quality.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\linewidth]{fig/fig_benchmark_stability_facets.pdf}
+\caption{Per-step rolling-average reward across benchmark tasks (rows) and
+AgentJet git commits (columns, sorted by commit date). These baselines are performed regularly by auto research agents, reflecting the stability of the AgentJet's framework during the rapid iteration.}
+\label{fig:benchmark_stability}
+\end{figure}
+
+\item \textbf{Framework-agnostic agent loops.}
+AgentJet captures the RL training signal at the swarm's OpenAI-compatible endpoint
+rather than inside the agent loop: any client library that issues OpenAI-style
+\texttt{chat.completions} requests against the endpoint is captured by the
+per-episode timeline cache, and the same dense-LLM update follows.
+We verify this empirically with a four-arm framework ablation in which the same
+multi-turn math-reasoning GRPO recipe (Qwen3-8B base, DAPO-Math-17k~\citep{yu2025dapo} training data
+with a Python tool, validation on AIME-2025, AIME-2026, and DAPO-Math-Tiny-Val,
+100 training steps, $\text{batch}=32$, $\text{grpo\_repeat}=8$, $\text{val\_pass\_n}=4$,
+default learning rate) is driven by four different agent-loop implementations:
+the OpenAI Python SDK, LangChain, AgentScope, and a hand-written Raw HTTP client.
+The system prompt, Python tool sandbox, reward function, dataset, hyperparameters,
+and per-step batch/group structure are held byte-identical across the four runs;
+the only variable is the agent-loop framework.
+As shown in Figure~\ref{fig:framework_ablation}, the four training and evaluation
+reward curves overlap closely throughout training. The final-checkpoint
+(step~90) evaluation rewards averaged across the three held-out sets are
+$0.536$ (OpenAI SDK), $0.542$ (LangChain), $0.517$ (AgentScope), and $0.525$ (Raw HTTP);
+the spread across the four frameworks is only $0.025$, and the maximum cross-arm
+gap at any aligned checkpoint stays below $0.04$ for the entire run.
+This confirms that AgentJet's training capture is framework-agnostic:
+practitioners can pick whichever agent framework best fits their workflow
+and obtain essentially the same RL training dynamics.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\linewidth]{fig/fig_framework_ablation.pdf}
+\caption{Framework-agnostic training of four agent-loop implementations
+(OpenAI SDK, LangChain, AgentScope, Raw HTTP) under an otherwise identical
+Qwen3-8B GRPO recipe on DAPO-Math-17k for 100 steps.
+Left: per-step training reward (\texttt{critic/rewards/mean}); thin lines
+and markers are raw values, thick lines are a 5-step rolling average.
+Right: held-out evaluation reward averaged across AIME-2025, AIME-2026, and
+DAPO-Math-Tiny-Val, sampled at ten checkpoints; the final-step
+cross-arm spread is $0.025$, and the maximum cross-arm gap at any aligned
+checkpoint stays below $0.04$, confirming that the choice of agent-loop
+framework is transparent to AgentJet's training.}
+\label{fig:framework_ablation}
+\end{figure}
+
+\end{itemize}
+
