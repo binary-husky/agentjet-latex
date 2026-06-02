@@ -15,6 +15,7 @@
 
 # PDF output
 *.pdf
+!figs/*.pdf
 
 # Claude Code
 .claude/

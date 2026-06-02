@@ -1,9 +1,9 @@
 \documentclass{article}
 
-% NeurIPS style
-\usepackage[preprint]{neurips_2023}
+% COLM 2025 style
+\usepackage{colm2025_conference}
 
-\usepackage{amsmath,amssymb}
+\usepackage{amsmath,amssymb,amsfonts}
 \usepackage{xeCJK}
 \xeCJKsetup{AutoFallBack=true}
 \setCJKmainfont{WenQuanYi Micro Hei}
@@ -11,18 +11,13 @@
 \setCJKsansfont{WenQuanYi Micro Hei}
 \usepackage{graphicx}
 \usepackage{subcaption}
-\usepackage{hyperref}
 \usepackage{booktabs}
 \usepackage{multirow}
 \usepackage{algorithm}
 \usepackage{algorithmic}
-\usepackage[table]{xcolor}
-\usepackage{url}
-\usepackage{tcolorbox}
-\tcbuselibrary{breakable,skins}
+\usepackage[most]{tcolorbox}
 \usepackage{tikz}
 \usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc, decorations.pathreplacing}
-\usepackage{microtype}
 \usepackage{enumitem}
 \usepackage{verbatim}
 \usepackage{float}
@@ -59,19 +54,12 @@
 \title{AgentJet: A Flexible Swarm Training Framework for Agentic Reinforcement Learning}
 
 \author{
-  Qingxu Fu\thanks{This work was conducted at Tongyi Lab, Alibaba Group. Correspondence: \texttt{\{fuqingxu.fqx, liuboyin.lby, taoshuchang.tsc, liuzhaoyang.lzy, dingbolin.dbl\}@alibaba-inc.com}} \\
-  Tongyi Lab, Alibaba Group \\
-  \And
-  Boyin Liu \\
-  Tongyi Lab, Alibaba Group \\
-  \And
-  Shuchang Tao \\
-  Tongyi Lab, Alibaba Group \\
-  \And
-  Zhaoyang Liu \\
-  Tongyi Lab, Alibaba Group \\
-  \And
+  Qingxu Fu\thanks{This work was conducted at Tongyi Lab, Alibaba Group. Correspondence: \texttt{\{fuqingxu.fqx, liuboyin.lby, taoshuchang.tsc, liuzhaoyang.lzy, dingbolin.dbl\}@alibaba-inc.com}},
+  Boyin Liu,
+  Shuchang Tao,
+  Zhaoyang Liu,
   Bolin Ding \\
+  [1em]
   Tongyi Lab, Alibaba Group \\
 }
 
@@ -102,7 +90,7 @@ Finally, AgentJet introduces an automated research system that takes a research 
 \input{sec/sec_auto_research}
 \input{sec/sec_conclusion}
 
-\bibliographystyle{plainnat}
+\bibliographystyle{colm2025_conference}
 \bibliography{references}
 
 \input{sec/sec_appendix}
