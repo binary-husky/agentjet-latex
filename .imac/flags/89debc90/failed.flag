@@ -1,0 +1,4 @@
+session=89debc90
+failedAt=2026-06-05T04:56:06.116Z
+backend=tmux-codex
+reason=backend send 失败: Codex thread was not recorded within 30000ms (cwd=/home/fuqingxu/cc-workspace/agentjet_latex)
