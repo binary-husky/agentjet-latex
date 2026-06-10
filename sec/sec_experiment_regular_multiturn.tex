@@ -79,5 +79,27 @@ framework is transparent to AgentJet's training.}
 \label{fig:framework_ablation}
 \end{figure}
 
-\end{itemize}
+\item \textbf{Deep Research agent training.}
+AgentJet also supports long-horizon Deep Research workloads in which an agent
+must plan, call financial tools, cross-check evidence, revise its analysis, and
+produce a grounded report over many turns.
+In the finance Deep Research example, we trained a research agent from high-quality
+questions rather than full reference reports, using a multidimensional reward that
+optimizes analytical sufficiency while constraining factuality, citation grounding,
+and presentation quality.
+The tool environment is exposed through Finance-MCP and stabilized with cached,
+traceable tool execution, so repeated rollouts see a reproducible research
+environment rather than a shifting collection of external APIs and web pages.
+Training is stable: \texttt{final\_reward\_mean} rises from about $0.54$ to
+$0.75$, while the main analytical-sufficiency component
+\texttt{rm\_raw\_mean} increases from about $0.30$ to above $0.60$ and the
+constraint rewards remain high.
+On DeepResearch Bench\footnote{\url{https://github.com/Ayanami0730/deep_research_bench}},
+the resulting agent reaches an overall zero-shot score of $0.476$ (finance:
+$0.479$, others: $0.475$), ahead of the reported base model, Tongyi
+DeepResearch, and Claude~3.7 baselines.
+This case summarizes the central lesson of the example: training a Deep Research
+agent is less about teaching report style than about defining a stable, auditable
+research environment and converting research quality into reliable RL feedback.
 
+\end{itemize}
