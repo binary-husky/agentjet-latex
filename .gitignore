@@ -21,3 +21,13 @@
 .claude/
 aime_exp*
 .imac
+
+# Local research/source artifacts not required for LaTeX compilation
+agentjet_sourcecode_and_docs/
+auto_research_kl/
+clean_latex_project/
+clean_latex_project.zip
+.tmp/
+.trash/
+.vscode/
+ca754d05/

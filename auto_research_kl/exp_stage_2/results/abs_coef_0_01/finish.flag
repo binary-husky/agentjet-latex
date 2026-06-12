@@ -1,6 +1,0 @@
-Experiment completed successfully at 2026-04-11 08:53
-Final validation at step 40:
-- task_pass_rate@1: 13.65%
-- task_pass_rate@4: 21.76%
-- mean_reward: 0.1365
-Total training time: ~4 hours
